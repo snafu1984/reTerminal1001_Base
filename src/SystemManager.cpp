@@ -1,0 +1,57 @@
+#include "SystemManager.h"
+
+#include "Logger.h"
+#include "ProjectConfig.h"
+
+namespace {
+
+    bool initialized = false;
+
+}
+
+namespace SystemManager {
+
+    void begin() {
+
+        if (initialized) {
+            return;
+        }
+
+        // Initialize the logging system first.
+        Logger::begin();
+
+        LOG_INFO("SYSTEM", "Starting %s v%s",
+                 ProjectConfig::name,
+                 ProjectConfig::version);
+
+        LOG_INFO("SYSTEM", "Display configuration: %ux%u, %s",
+                 static_cast<unsigned int>(ProjectConfig::displayWidth),
+                 static_cast<unsigned int>(ProjectConfig::displayHeight),
+                 ProjectConfig::displayLandscape
+                     ? "Landscape"
+                     : "Portrait");
+
+        LOG_INFO("SYSTEM", "WiFi start mode: %u",
+                 static_cast<unsigned int>(ProjectConfig::wifiStartMode));
+
+        // Additional module initialization will be added here.
+
+        initialized = true;
+
+        LOG_INFO("SYSTEM", "System initialization complete");
+    }
+
+    void loop() {
+
+        if (!initialized) {
+            return;
+        }
+
+        // Periodic module updates will be added here.
+    }
+
+    bool isInitialized() {
+        return initialized;
+    }
+
+}
