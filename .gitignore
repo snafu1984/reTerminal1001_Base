@@ -1,8 +1,16 @@
+# PlatformIO build output and local IDE settings
 .pio/
 .vscode/
+
+# Operating system files
 .DS_Store
+Thumbs.db
+
+# Build artifacts
 *.elf
 *.bin
 *.map
 
-reTerminal1001_Base.code-workspace
+# Local credentials and private configuration
+secrets.h
+credentials.h

@@ -44,8 +44,10 @@ reTerminal1001_Base/
 ├── README.md
 ├── .gitignore
 ├── include/
+│   ├── Logger.h
 │   └── ProjectConfig.h
 └── src/
+    ├── Logger.cpp
     └── main.cpp
 ```
 
@@ -100,6 +102,11 @@ Current configuration areas:
 - Button GPIO assignments and timing defaults
 - Planned LittleFS support
 
+The `Logger` module provides centralized serial logging with severity levels,
+timestamps, module tags, formatted messages, and runtime threshold changes.
+Use the `LOG_ERROR`, `LOG_WARNING`, `LOG_INFO`, and `LOG_DEBUG` macros rather
+than writing directly to `Serial` from manager modules.
+
 The default Wi-Fi startup policy is `WIFI_START_DISABLED`. This is deliberate:
 the base project should remain useful without a network connection.
 
@@ -109,17 +116,18 @@ files to `.gitignore` before introducing them into the project.
 ## Development roadmap
 
 1. Establish and verify the PlatformIO project skeleton.
-2. Implement and test the DisplayManager on the physical E1001.
-3. Implement the ButtonManager and button event handling.
-4. Implement WiFiManager with explicit startup and on-demand policies.
-5. Implement StorageManager and verify the filesystem/partition setup.
-6. Add OTA handling, diagnostics, and documentation.
-7. Tag a stable base release for use by application projects.
+2. Implement the hardware-independent Logger module.
+3. Implement and test the DisplayManager on the physical E1001.
+4. Implement the ButtonManager and button event handling.
+5. Implement WiFiManager with explicit startup and on-demand policies.
+6. Implement StorageManager and verify the filesystem/partition setup.
+7. Add OTA handling, diagnostics, and documentation.
+8. Tag a stable base release for use by application projects.
 
 ## Current status
 
 **Version:** 0.1.0  
-**Status:** Initial project skeleton; USB compilation successful.
+**Status:** Initial project skeleton and Logger module; USB compilation must be verified for this revision.
 
 Hardware-dependent modules are intentionally pending until the physical device
 is available for testing.
