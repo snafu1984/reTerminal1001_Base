@@ -1,0 +1,123 @@
+#pragma once
+
+/*
+ * reTerminal1001_Base - user-adjustable project configuration
+ *
+ * This file collects application-wide settings in one place. Keep hardware-
+ * independent options here where possible. Hardware-specific implementation
+ * details belong in the corresponding manager modules.
+ *
+ * Do not store passwords, API keys, or other credentials in this file.
+ * Use a separate, Git-ignored secrets file when credentials are introduced.
+ */
+
+// -----------------------------------------------------------------------------
+// Project metadata
+// -----------------------------------------------------------------------------
+
+// Human-readable project name and semantic version.
+// Update APP_VERSION when preparing a release.
+#define APP_NAME                 "reTerminal1001_Base"
+#define APP_VERSION              "0.1.0"
+
+// -----------------------------------------------------------------------------
+// Serial logging
+// -----------------------------------------------------------------------------
+
+// Master switch for serial diagnostic output.
+// Set to 0 to compile out project-level serial logging.
+#define CONFIG_SERIAL_DEBUG      1
+
+// Baud rate used by the USB serial monitor.
+#define CONFIG_SERIAL_BAUD       115200
+
+// Available logging levels. The logging module can use these values later
+// to filter messages by severity.
+#define LOG_LEVEL_NONE           0
+#define LOG_LEVEL_ERROR          1
+#define LOG_LEVEL_WARNING        2
+#define LOG_LEVEL_INFO           3
+#define LOG_LEVEL_DEBUG          4
+
+// Default verbosity for development builds.
+// A future Logger module will interpret this setting.
+#ifndef CONFIG_LOG_LEVEL
+#define CONFIG_LOG_LEVEL         LOG_LEVEL_INFO
+#endif
+
+// -----------------------------------------------------------------------------
+// Wi-Fi startup policy
+// -----------------------------------------------------------------------------
+
+// Select how the Wi-Fi subsystem should behave during application startup.
+//
+// WIFI_START_DISABLED:
+//   Wi-Fi remains disabled after boot. An application may enable it later.
+//
+// WIFI_START_ENABLED:
+//   The application should attempt to connect during startup.
+//
+// WIFI_START_ON_DEMAND:
+//   Wi-Fi is only enabled when explicitly requested by the application.
+#define WIFI_START_DISABLED      0
+#define WIFI_START_ENABLED       1
+#define WIFI_START_ON_DEMAND     2
+
+// Default to Wi-Fi disabled. This keeps the base project usable without a
+// network connection and avoids unnecessary power consumption.
+#ifndef CONFIG_WIFI_START_MODE
+#define CONFIG_WIFI_START_MODE   WIFI_START_DISABLED
+#endif
+
+// -----------------------------------------------------------------------------
+// OTA (Over-The-Air) update defaults
+// -----------------------------------------------------------------------------
+
+// OTA support is a build/deployment feature. The actual OTA service will be
+// implemented and tested separately once the hardware is available.
+#ifndef CONFIG_OTA_ENABLED
+#define CONFIG_OTA_ENABLED       1
+#endif
+
+// Default OTA port. Keep this in sync with the PlatformIO OTA environment.
+#ifndef CONFIG_OTA_PORT
+#define CONFIG_OTA_PORT          3232
+#endif
+
+// -----------------------------------------------------------------------------
+// Display geometry
+// -----------------------------------------------------------------------------
+
+// The E1001 display resolution in landscape orientation.
+// These values describe the logical layout used by application code.
+// The display driver must still be verified on the physical device.
+#define CONFIG_DISPLAY_WIDTH    800
+#define CONFIG_DISPLAY_HEIGHT   480
+#define CONFIG_DISPLAY_LANDSCAPE 1
+
+// -----------------------------------------------------------------------------
+// Hardware button configuration
+// -----------------------------------------------------------------------------
+
+// GPIO assignments from the current E1001 prototype configuration.
+// Verify these assignments against the exact hardware revision before
+// implementing or relying on button input.
+#define CONFIG_BUTTON_KEY0_PIN   3
+#define CONFIG_BUTTON_KEY1_PIN   4
+#define CONFIG_BUTTON_KEY2_PIN   5
+
+// Button timing defaults, expressed in milliseconds.
+// These are application-level interaction defaults, not hardware timings.
+#define CONFIG_BUTTON_DEBOUNCE_MS  35
+#define CONFIG_BUTTON_LONG_PRESS_MS 700
+
+// -----------------------------------------------------------------------------
+// Filesystem configuration
+// -----------------------------------------------------------------------------
+
+// Enable the planned LittleFS storage backend.
+// The filesystem implementation and partition layout will be added and tested
+// separately; this switch does not initialize or mount a filesystem by itself.
+#ifndef CONFIG_USE_LITTLEFS
+#define CONFIG_USE_LITTLEFS      1
+#endif

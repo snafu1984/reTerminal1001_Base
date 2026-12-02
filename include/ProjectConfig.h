@@ -1,0 +1,64 @@
+#pragma once
+
+/*
+ * ProjectConfig.h - typed access to project settings
+ *
+ * This header provides a small, namespaced interface to values defined in
+ * config.h. Application modules should prefer these constants over directly
+ * including or repeatedly referencing preprocessor macros.
+ *
+ * Keep this file free of hardware-driver includes so it remains suitable for
+ * host-side checks and hardware-independent application code.
+ */
+
+#include <Arduino.h>
+#include "../config.h"
+
+namespace ProjectConfig {
+
+    // -------------------------------------------------------------------------
+    // Project metadata
+    // -------------------------------------------------------------------------
+
+    inline constexpr const char* name = APP_NAME;
+    inline constexpr const char* version = APP_VERSION;
+
+    // -------------------------------------------------------------------------
+    // Display geometry
+    // -------------------------------------------------------------------------
+
+    inline constexpr uint16_t displayWidth = CONFIG_DISPLAY_WIDTH;
+    inline constexpr uint16_t displayHeight = CONFIG_DISPLAY_HEIGHT;
+    inline constexpr bool displayLandscape = CONFIG_DISPLAY_LANDSCAPE;
+
+    // -------------------------------------------------------------------------
+    // Button assignments and interaction timings
+    // -------------------------------------------------------------------------
+
+    inline constexpr uint8_t key0Pin = CONFIG_BUTTON_KEY0_PIN;
+    inline constexpr uint8_t key1Pin = CONFIG_BUTTON_KEY1_PIN;
+    inline constexpr uint8_t key2Pin = CONFIG_BUTTON_KEY2_PIN;
+
+    inline constexpr uint16_t buttonDebounceMs =
+        CONFIG_BUTTON_DEBOUNCE_MS;
+    inline constexpr uint16_t buttonLongPressMs =
+        CONFIG_BUTTON_LONG_PRESS_MS;
+
+    // -------------------------------------------------------------------------
+    // Logging
+    // -------------------------------------------------------------------------
+
+    inline constexpr bool serialDebugEnabled = CONFIG_SERIAL_DEBUG;
+    inline constexpr uint32_t serialBaud = CONFIG_SERIAL_BAUD;
+    inline constexpr uint8_t logLevel = CONFIG_LOG_LEVEL;
+
+    // -------------------------------------------------------------------------
+    // Network and storage policy
+    // -------------------------------------------------------------------------
+
+    inline constexpr uint8_t wifiStartMode = CONFIG_WIFI_START_MODE;
+    inline constexpr bool otaEnabled = CONFIG_OTA_ENABLED;
+    inline constexpr uint16_t otaPort = CONFIG_OTA_PORT;
+    inline constexpr bool littleFsEnabled = CONFIG_USE_LITTLEFS;
+
+} // namespace ProjectConfig

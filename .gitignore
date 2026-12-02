@@ -1,0 +1,8 @@
+.pio/
+.vscode/
+.DS_Store
+*.elf
+*.bin
+*.map
+
+reTerminal1001_Base.code-workspace
