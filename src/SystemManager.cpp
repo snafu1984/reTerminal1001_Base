@@ -2,6 +2,7 @@
 
 #include "Logger.h"
 #include "ProjectConfig.h"
+#include "StorageManager.h"
 
 namespace {
 
@@ -35,6 +36,11 @@ namespace SystemManager {
                  static_cast<unsigned int>(ProjectConfig::wifiStartMode));
 
         // Additional module initialization will be added here.
+
+        // Initialize the storage system.
+        if (!StorageManager::begin()) {
+            LOG_WARNING("SYSTEM", "Storage is not available");
+        }
 
         initialized = true;
 
