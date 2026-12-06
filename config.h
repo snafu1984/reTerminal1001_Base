@@ -69,6 +69,16 @@
 #define CONFIG_WIFI_START_MODE   WIFI_START_DISABLED
 #endif
 
+// Wi-Fi configuration
+#define CONFIG_WIFI_AP_SSID "snafu-reTerminal-Setup"
+
+// Change this password before deploying the device.
+// Use an empty string ("") to create an open access point.
+// WPA2 passwords must contain at least 8 characters.
+#define CONFIG_WIFI_AP_PASSWORD "change-this-password"
+
+#define CONFIG_WIFI_CONNECT_TIMEOUT_MS 15000
+
 // -----------------------------------------------------------------------------
 // OTA (Over-The-Air) update defaults
 // -----------------------------------------------------------------------------

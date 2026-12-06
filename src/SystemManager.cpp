@@ -3,6 +3,7 @@
 #include "Logger.h"
 #include "ProjectConfig.h"
 #include "StorageManager.h"
+#include "WiFiManager.h"
 
 namespace {
 
@@ -42,6 +43,11 @@ namespace SystemManager {
             LOG_WARNING("SYSTEM", "Storage is not available");
         }
 
+        // Initialize the Wi-Fi manager.
+        if (!WiFiManager::begin()) {
+            LOG_WARNING("SYSTEM", "Wi-Fi manager initialization failed");
+        }
+
         initialized = true;
 
         LOG_INFO("SYSTEM", "System initialization complete");
@@ -54,6 +60,7 @@ namespace SystemManager {
         }
 
         // Periodic module updates will be added here.
+        WiFiManager::loop();
     }
 
     bool isInitialized() {
