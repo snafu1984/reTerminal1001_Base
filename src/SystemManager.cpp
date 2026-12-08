@@ -23,6 +23,10 @@ namespace SystemManager {
         // Initialize the logging system first.
         Logger::begin();
 
+        delay(2000);
+
+        LOG_INFO("SYSTEM", "Logger startup test");
+
         LOG_INFO("SYSTEM", "Starting %s v%s",
                  ProjectConfig::name,
                  ProjectConfig::version);
@@ -39,7 +43,7 @@ namespace SystemManager {
 
         // Additional module initialization will be added here.
 
-       // Initialize the storage system.
+    // Initialize the storage system.
     if (!StorageManager::begin()) {
         LOG_WARNING("SYSTEM", "Storage is not available");
     }
