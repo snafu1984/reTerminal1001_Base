@@ -49,6 +49,12 @@
 #define CONFIG_LOG_LEVEL         LOG_LEVEL_INFO
 #endif
 
+// Optional startup delay for debugging.
+// Set to 0 for normal operation.
+#ifndef CONFIG_STARTUP_DELAY_MS
+#define CONFIG_STARTUP_DELAY_MS 0
+#endif
+
 // -----------------------------------------------------------------------------
 // Wi-Fi startup policy
 // -----------------------------------------------------------------------------

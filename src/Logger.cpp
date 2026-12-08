@@ -55,8 +55,6 @@ namespace Logger {
                 CONFIG_SERIAL_TX_PIN
             );
 
-            delay(100);
-
             log(Level::Info, "Logger",
                 "Logger initialized (threshold: %s)",
                 levelToString(activeLevel));

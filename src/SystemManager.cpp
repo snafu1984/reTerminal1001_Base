@@ -23,7 +23,9 @@ namespace SystemManager {
         // Initialize the logging system first.
         Logger::begin();
 
-        delay(2000);
+        #if CONFIG_STARTUP_DELAY_MS > 0
+        delay(CONFIG_STARTUP_DELAY_MS);
+        #endif
 
         LOG_INFO("SYSTEM", "Logger startup test");
 
