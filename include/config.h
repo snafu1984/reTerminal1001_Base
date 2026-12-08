@@ -31,6 +31,10 @@
 // Baud rate used by the USB serial monitor.
 #define CONFIG_SERIAL_BAUD       115200
 
+// Hardware UART pins connected to the onboard USB-to-UART bridge.
+#define CONFIG_SERIAL_RX_PIN    44
+#define CONFIG_SERIAL_TX_PIN    43
+
 // Available logging levels. The logging module can use these values later
 // to filter messages by severity.
 #define LOG_LEVEL_NONE           0
@@ -66,7 +70,7 @@
 // Default to Wi-Fi disabled. This keeps the base project usable without a
 // network connection and avoids unnecessary power consumption.
 #ifndef CONFIG_WIFI_START_MODE
-#define CONFIG_WIFI_START_MODE   WIFI_START_DISABLED
+#define CONFIG_WIFI_START_MODE   WIFI_START_ENABLED
 #endif
 
 // Wi-Fi configuration
@@ -75,7 +79,7 @@
 // Change this password before deploying the device.
 // Use an empty string ("") to create an open access point.
 // WPA2 passwords must contain at least 8 characters.
-#define CONFIG_WIFI_AP_PASSWORD "change-this-password"
+#define CONFIG_WIFI_AP_PASSWORD ""
 
 #define CONFIG_WIFI_CONNECT_TIMEOUT_MS 15000
 

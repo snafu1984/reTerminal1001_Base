@@ -1,6 +1,7 @@
 # PlatformIO build output and local IDE settings
 .pio/
 .vscode/
+.cache/
 
 # Operating system files
 .DS_Store

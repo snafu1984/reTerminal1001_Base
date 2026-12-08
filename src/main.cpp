@@ -8,6 +8,5 @@ void setup() {
 
 void loop() {
     SystemManager::loop();
-
     delay(10);
 }

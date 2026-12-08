@@ -5,6 +5,7 @@
  * and must not depend on the formatting details used by this implementation.
  */
 
+#include "config.h"
 #include "Logger.h"
 
 #include <cstdarg>
@@ -46,19 +47,20 @@ namespace {
 namespace Logger {
 
     void begin() {
-#if CONFIG_SERIAL_DEBUG
-        Serial.begin(CONFIG_SERIAL_BAUD);
+        #if CONFIG_SERIAL_DEBUG
+            Serial1.begin(
+                CONFIG_SERIAL_BAUD,
+                SERIAL_8N1,
+                CONFIG_SERIAL_RX_PIN,
+                CONFIG_SERIAL_TX_PIN
+            );
 
-        // Do not block indefinitely if no serial monitor is connected.
-        const unsigned long startTime = millis();
-        while (!Serial && (millis() - startTime < 3000UL)) {
-            delay(10);
-        }
+            delay(100);
 
-        log(Level::Info, "Logger",
-            "Logger initialized (threshold: %s)",
-            levelToString(activeLevel));
-#endif
+            log(Level::Info, "Logger",
+                "Logger initialized (threshold: %s)",
+                levelToString(activeLevel));
+        #endif
     }
 
     void setLevel(Level level) {
@@ -95,11 +97,11 @@ namespace Logger {
                                   ? tag
                                   : "APP";
 
-        Serial.printf("[%10lu] [%s] [%s] ",
+        Serial1.printf("[%10lu] [%s] [%s] ",
                       static_cast<unsigned long>(millis()),
                       levelToString(level),
                       safeTag);
-        Serial.println(message);
+        Serial1.println(message);
 #else
         // Avoid unused-parameter warnings in builds without serial logging.
         (void)level;

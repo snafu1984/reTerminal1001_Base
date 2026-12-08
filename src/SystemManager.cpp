@@ -4,6 +4,7 @@
 #include "ProjectConfig.h"
 #include "StorageManager.h"
 #include "WiFiManager.h"
+#include "WebServerManager.h"
 
 namespace {
 
@@ -38,15 +39,20 @@ namespace SystemManager {
 
         // Additional module initialization will be added here.
 
-        // Initialize the storage system.
-        if (!StorageManager::begin()) {
-            LOG_WARNING("SYSTEM", "Storage is not available");
-        }
+       // Initialize the storage system.
+    if (!StorageManager::begin()) {
+        LOG_WARNING("SYSTEM", "Storage is not available");
+    }
 
-        // Initialize the Wi-Fi manager.
-        if (!WiFiManager::begin()) {
-            LOG_WARNING("SYSTEM", "Wi-Fi manager initialization failed");
-        }
+    // Initialize the Wi-Fi manager.
+    if (!WiFiManager::begin()) {
+        LOG_WARNING("SYSTEM", "Wi-Fi manager initialization failed");
+    }
+
+    // Initialize the web server and captive portal.
+    if (!WebServerManager::begin()) {
+        LOG_WARNING("SYSTEM", "Web server initialization failed");
+    }
 
         initialized = true;
 
@@ -59,8 +65,8 @@ namespace SystemManager {
             return;
         }
 
-        // Periodic module updates will be added here.
         WiFiManager::loop();
+        WebServerManager::loop();
     }
 
     bool isInitialized() {

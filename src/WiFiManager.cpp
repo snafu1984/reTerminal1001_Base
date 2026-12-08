@@ -93,37 +93,43 @@ namespace WiFiManager {
 
     void loop() {
 
-        if (currentState == State::Connecting) {
+    if (currentState == State::Connecting) {
 
-            if (WiFi.status() == WL_CONNECTED) {
+        if (WiFi.status() == WL_CONNECTED) {
 
-                currentState = State::Connected;
+            currentState = State::Connected;
 
-                LOG_INFO("WIFI", "Connected successfully");
-                LOG_INFO("WIFI", "IP address: %s",
-                         WiFi.localIP().toString().c_str());
+            LOG_INFO("WIFI", "Successfully connected to Wi-Fi");
+            LOG_INFO("WIFI", "SSID: %s", WiFi.SSID().c_str());
+            LOG_INFO("WIFI", "IP address: %s",
+                     WiFi.localIP().toString().c_str());
+            LOG_INFO("WIFI", "Signal strength: %d dBm",
+                     WiFi.RSSI());
 
-                return;
-            }
-
-            if (millis() - connectionStartedAt >=
-                CONFIG_WIFI_CONNECT_TIMEOUT_MS) {
-
-                LOG_WARNING("WIFI", "Connection timeout");
-                LOG_WARNING("WIFI", "Starting configuration access point");
-
-                WiFi.disconnect();
-                startAccessPoint();
-            }
+            return;
         }
 
-        if (currentState == State::Connected &&
-            WiFi.status() != WL_CONNECTED) {
+        if (millis() - connectionStartedAt >=
+            CONFIG_WIFI_CONNECT_TIMEOUT_MS) {
 
-            LOG_WARNING("WIFI", "Wi-Fi connection lost");
-            currentState = State::Disconnected;
+            LOG_ERROR("WIFI", "Wi-Fi connection failed!");
+            LOG_WARNING("WIFI", "Connection timeout");
+            LOG_WARNING("WIFI", "Starting configuration access point");
+
+            WiFi.disconnect();
+            startAccessPoint();
+
+            return;
         }
     }
+
+    if (currentState == State::Connected &&
+        WiFi.status() != WL_CONNECTED) {
+
+        LOG_ERROR("WIFI", "Wi-Fi connection lost!");
+        currentState = State::Disconnected;
+    }
+}
 
     bool enable() {
 
