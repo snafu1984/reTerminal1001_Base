@@ -24,6 +24,7 @@ The purpose of this repository is to separate reusable hardware and platform ser
 - OPI PSRAM configuration
 - 32 MB Flash configuration
 - LittleFS filesystem
+- Onboard microSD card slot
 
 The current PlatformIO board identifier is `seeed-xiao-esp32-s3-sense`, based on the previously successful prototype configuration.
 
@@ -35,26 +36,31 @@ The project uses the Seeed Studio PlatformIO platform and the Arduino framework.
 reTerminal1001_Base/
 ├── platformio.ini
 ├── partitions.csv
-├── config.h
 ├── README.md
 ├── LICENSE
 ├── .gitignore
 ├── include/
 │   ├── ButtonManager.h
+│   ├── config.h
+│   ├── DisplayManager.h
 │   ├── Logger.h
 │   ├── ProjectConfig.h
+│   ├── SDCardManager.h
 │   ├── StorageManager.h
 │   ├── SystemManager.h
-│   ├── WiFiManager.h
-│   └── WebServerManager.h
+│   ├── WebPages.h
+│   ├── WebServerManager.h
+│   └── WiFiManager.h
 └── src/
     ├── ButtonManager.cpp
+    ├── DisplayManager.cpp
     ├── Logger.cpp
+    ├── main.cpp
+    ├── SDCardManager.cpp
     ├── StorageManager.cpp
     ├── SystemManager.cpp
-    ├── WiFiManager.cpp
     ├── WebServerManager.cpp
-    └── main.cpp
+    └── WiFiManager.cpp
 ```
 
 ## Implemented modules
@@ -82,13 +88,18 @@ It currently initializes:
 - ButtonManager
 - WiFiManager
 - WebServerManager
+- DisplayManager
+- SDCardManager
+
+It also coordinates Wi-Fi state changes requested by the ButtonManager and provides system status information to the DisplayManager.
 
 ### ButtonManager
 
-The ButtonManager reads KEY1 (GPIO4) and KEY2 (GPIO5). Holding both buttons
-simultaneously for 2 seconds generates one Wi-Fi toggle request. The inputs are
-active-low and use the E1001's external pull-up resistors. SystemManager handles
-the request and calls WiFiManager to enable or disable Wi-Fi.
+The ButtonManager reads KEY1 (GPIO4) and KEY2 (GPIO5). Holding both buttons simultaneously for 2 seconds generates one Wi-Fi toggle request.
+
+The inputs are active-low and use the E1001's external pull-up resistors. SystemManager handles the request and calls WiFiManager to enable or disable Wi-Fi.
+
+The long-press gesture has been verified on the physical E1001.
 
 ### WiFiManager
 
@@ -100,15 +111,29 @@ The startup behavior can be configured to:
 - Enable Wi-Fi during startup
 - Enable Wi-Fi on demand
 
+The on-demand mode starts with Wi-Fi disabled. A long press of KEY1 and KEY2 enables Wi-Fi. A second long press disables it again.
+
+When Wi-Fi is enabled, the manager attempts to connect using the stored credentials. The setup access point is available as a fallback if no connection can be established.
+
+Both the always-enabled and on-demand startup modes have been tested successfully on the physical E1001.
+
 ### WebServerManager
 
 The WebServerManager provides the HTTP server infrastructure.
 
-The current implementation starts an HTTP server on port 80.
+The current implementation starts an HTTP server on port 80 when a Wi-Fi network interface is available.
+
+The server is stopped when Wi-Fi is disabled. The manager also supports operation while the device is connected through its setup access point.
 
 ### DisplayManager
 
-The DisplayManager drives the integrated 7.5-inch monochrome ePaper display of the reTerminal E1001 through Seeed_GFX2. It currently provides initialization, clearing, and a Hello World startup screen with firmware and network information. SystemManager supplies the status data and redraws the screen only when the network state changes.
+The DisplayManager drives the integrated 7.5-inch monochrome ePaper display of the reTerminal E1001 through Seeed_GFX2.
+
+It currently provides initialization, clearing, and a Hello World startup screen with firmware and network information.
+
+SystemManager supplies the status data and redraws the screen when the network state changes.
+
+The DisplayManager also provides access to the SPI instance used by the display controller. This SPI instance is shared with the SDCardManager.
 
 ### StorageManager
 
@@ -130,6 +155,41 @@ LittleFS is mounted using the dedicated `spiffs` partition defined in `partition
 The filesystem is initialized without automatic formatting. This prevents accidental data loss if mounting fails.
 
 The current partition layout reserves approximately 16 MB for LittleFS.
+
+### SDCardManager
+
+The SDCardManager handles the onboard microSD card slot.
+
+Current functionality includes:
+
+- Detecting card presence
+- Enabling SD card power
+- Mounting and unmounting the card
+- Retrieving card type and capacity
+- Retrieving filesystem capacity and used space
+- Listing files and directories in the root directory
+- Monitoring card presence during operation
+
+The current hardware pin assignment is:
+
+| Function | GPIO |
+|---|---:|
+| SD power enable | GPIO16 |
+| Card detect (active LOW) | GPIO15 |
+| SD chip select | GPIO14 |
+| SPI MOSI | GPIO9 |
+| SPI MISO | GPIO8 |
+| SPI SCK | GPIO7 |
+
+**Important SPI implementation detail:**
+
+The SD card uses the SPI instance already initialized by Seeed_GFX2 for the ePaper display.
+
+The SDCardManager obtains this instance through the display driver and attaches the SD card's MISO pin to the shared SPI bus. It does not create a separate SPIClass instance.
+
+Using a separate SPI instance caused SD initialization to hang during earlier tests. Reusing the display's SPI instance resolved this issue.
+
+The SD card is initialized at 400 kHz. A 16 GB FAT32 card has been successfully detected, mounted and read on the physical E1001.
 
 ## Flash partition layout
 
@@ -183,7 +243,7 @@ Update `upload_port` in the `[env:ota]` section of `platformio.ini` if the devic
 
 ## Configuration
 
-`config.h` is the central location for project-level compile-time settings.
+`include/config.h` is the central location for project-level compile-time settings.
 
 `include/ProjectConfig.h` exposes commonly used values as typed constants in the `ProjectConfig` namespace.
 
@@ -198,7 +258,7 @@ Current configuration areas:
 - Button GPIO assignments and timing defaults
 - LittleFS support
 
-The default Wi-Fi startup policy is currently `WIFI_START_ENABLED`. Change `CONFIG_WIFI_START_MODE` in `config.h` to select a different startup behavior.
+The default Wi-Fi startup policy is currently `WIFI_START_ENABLED`. Change `CONFIG_WIFI_START_MODE` in `include/config.h` to select a different startup behavior.
 
 Do not commit passwords, API keys, or other credentials. Add local credential files to `.gitignore` before introducing them into the project.
 
@@ -213,28 +273,37 @@ Do not commit passwords, API keys, or other credentials. Add local credential fi
 7. [x] Define and verify the custom Flash partition layout.
 8. [x] Implement the DisplayManager and verify the Hello World screen on the physical E1001.
 9. [x] Implement ButtonManager gesture detection and SystemManager Wi-Fi toggle handling.
-10. [ ] Test the KEY1 + KEY2 long-press Wi-Fi toggle on the physical E1001.
-11. [ ] Extend OTA handling and diagnostics.
-12. [ ] Add further documentation and usage examples.
-13. [ ] Tag a stable base release for use by application projects.
+10. [x] Test the KEY1 + KEY2 long-press Wi-Fi toggle on the physical E1001.
+11. [x] Implement SDCardManager and verify SD card detection, mounting and directory reading.
+12. [ ] Test SD card removal and reinsertion during operation.
+13. [ ] Test file creation, writing and reading on the SD card.
+14. [ ] Extend OTA handling and diagnostics.
+15. [ ] Add further documentation and usage examples.
+16. [ ] Tag a stable base release for use by application projects.
 
 ## Current status
 
 **Version:** 0.1.0
 
-**Status:** Core infrastructure implemented and partially verified on the physical device.
+**Status:** Core infrastructure implemented and successfully verified in several areas on the physical device.
 
 Verified functionality:
 
 - PlatformIO compilation and USB upload
 - Serial logging with all configured log levels
 - Wi-Fi connection management
-- HTTP server initialization
+- Wi-Fi always-enabled startup mode
+- Wi-Fi on-demand mode, including the KEY1 + KEY2 long-press toggle
+- HTTP server initialization and operation
 - Custom 32 MB Flash partition layout
 - LittleFS initialization and mounting
 - LittleFS persistence across device restarts
 - DisplayManager initialization and Hello World screen
+- SD card detection and power control
+- Shared SPI bus operation between Seeed_GFX2 and the SD card
+- SD card mounting and filesystem access
+- Reading and listing the SD card root directory
 
-ButtonManager is implemented; the physical long-press Wi-Fi toggle still needs testing.
+The SD card integration has been tested with a 16 GB FAT32 card. Runtime removal and reinsertion, as well as file write/read operations, are still pending.
 
 The project is intended to serve as a reusable foundation for future applications running on the reTerminal E1001.

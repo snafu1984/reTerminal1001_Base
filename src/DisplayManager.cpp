@@ -2,6 +2,7 @@
 #include "DisplayManager.h"
 
 #include <Seeed_GFX.h>
+#include <bus/Bus_SPI.h>
 
 #include "Logger.h"
 #include "ProjectConfig.h"
@@ -27,6 +28,7 @@ namespace {
      * @brief Draws one line of information using the standard built-in font.
      */
     void drawInfoLine(const String& text, int16_t y) {
+
         display.setTextFont(1);
         display.setTextSize(2);
         display.setTextColor(COLOR_BLACK, COLOR_WHITE);
@@ -46,6 +48,7 @@ namespace {
         }
 
         LOG_DEBUG("DISPLAY", "Display refresh completed");
+
         return true;
     }
 
@@ -87,21 +90,58 @@ namespace DisplayManager {
         return true;
     }
 
+    SPIClass* getSPIInstance() {
+
+        if (!initialized) {
+            LOG_ERROR(
+                "DISPLAY",
+                "Cannot access SPI before display initialization"
+            );
+
+            return nullptr;
+        }
+
+        // Obtain the SPI bus configured by Seeed_GFX2.
+        IBus& displayBus = display.panel().driver().bus();
+
+        Bus_SPI& spiBus = static_cast<Bus_SPI&>(displayBus);
+
+        SPIClass* spi = spiBus.spiInstance();
+
+        if (spi == nullptr) {
+            LOG_ERROR("DISPLAY", "Display SPI instance is unavailable");
+            return nullptr;
+        }
+
+        LOG_INFO("DISPLAY", "Display SPI instance successfully obtained");
+
+        return spi;
+    }
+
     bool clear() {
 
         if (!initialized) {
-            LOG_WARNING("DISPLAY", "Cannot clear display before initialization");
+            LOG_WARNING(
+                "DISPLAY",
+                "Cannot clear display before initialization"
+            );
+
             return false;
         }
 
         display.fillScreen(COLOR_WHITE);
+
         return refreshDisplay();
     }
 
     bool showHelloWorld(const Status& status) {
 
         if (!initialized) {
-            LOG_WARNING("DISPLAY", "Cannot draw before display initialization");
+            LOG_WARNING(
+                "DISPLAY",
+                "Cannot draw before display initialization"
+            );
+
             return false;
         }
 
@@ -151,7 +191,7 @@ namespace DisplayManager {
             );
         }
 
-        // The IP address belongs to the active interface: station or access point.
+        // The IP address belongs to the active interface.
         if (!status.ipAddress.isEmpty()) {
 
             const String label = status.accessPointActive

@@ -1,3 +1,4 @@
+
 #include "SystemManager.h"
 
 #include "Logger.h"
@@ -7,6 +8,7 @@
 #include "WebServerManager.h"
 #include "DisplayManager.h"
 #include "ButtonManager.h"
+#include "SDCardManager.h"
 
 namespace {
 
@@ -19,9 +21,9 @@ namespace {
     String lastNetworkName;
     String lastIPAddress;
 
-   /**
-    * @brief Converts the WiFiManager state into an English display label.
-    */
+    /**
+     * @brief Converts the WiFiManager state into an English display label.
+     */
     const char* getNetworkStatusText() {
 
         switch (WiFiManager::getState()) {
@@ -95,20 +97,32 @@ namespace SystemManager {
 
         Logger::begin();
 
-        LOG_INFO("SYSTEM", "Starting %s v%s",
-                 ProjectConfig::name,
-                 ProjectConfig::version);
+        LOG_INFO(
+            "SYSTEM",
+            "Starting %s v%s",
+            ProjectConfig::name,
+            ProjectConfig::version
+        );
 
-        LOG_INFO("SYSTEM", "Display configuration: %ux%u, %s",
-                 ProjectConfig::displayWidth,
-                 ProjectConfig::displayHeight,
-                 ProjectConfig::displayLandscape ? "Landscape" : "Portrait");
+        LOG_INFO(
+            "SYSTEM",
+            "Display configuration: %ux%u, %s",
+            ProjectConfig::displayWidth,
+            ProjectConfig::displayHeight,
+            ProjectConfig::displayLandscape ? "Landscape" : "Portrait"
+        );
 
-        LOG_INFO("SYSTEM", "WiFi start mode: %u",
-                 ProjectConfig::wifiStartMode);
+        LOG_INFO(
+            "SYSTEM",
+            "WiFi start mode: %u",
+            ProjectConfig::wifiStartMode
+        );
 
-        LOG_INFO("SYSTEM", "LittleFS enabled: %s",
-                 ProjectConfig::littleFsEnabled ? "YES" : "NO");
+        LOG_INFO(
+            "SYSTEM",
+            "LittleFS enabled: %s",
+            ProjectConfig::littleFsEnabled ? "YES" : "NO"
+        );
 
         // Initialize hardware buttons before entering the main update loop.
         if (!ButtonManager::begin()) {
@@ -140,14 +154,45 @@ namespace SystemManager {
             LOG_WARNING("SYSTEM", "Web server initialization failed");
         }
 
-        // Initialize the display after the other core services.
+        // Initialize the display.
         if (!DisplayManager::begin()) {
             LOG_WARNING("SYSTEM", "Display initialization failed");
         }
 
-        // Draw the initial screen. The network status will be refreshed later
-        // if the station connection succeeds or the setup AP becomes active.
+        // Draw the initial screen before starting SD card initialization.
         updateDisplayStatus();
+
+        // Initialize the SD card manager using the display SPI instance.
+        if (DisplayManager::isInitialized()) {
+
+            SPIClass* displaySPI = DisplayManager::getSPIInstance();
+
+            if (displaySPI != nullptr) {
+
+                if (!SDCardManager::begin(*displaySPI)) {
+                    LOG_WARNING(
+                        "SYSTEM",
+                        "SD card manager initialization failed"
+                    );
+                }
+
+            } else {
+
+                LOG_ERROR(
+                    "SYSTEM",
+                    "Could not obtain display SPI instance"
+                );
+
+            }
+
+        } else {
+
+            LOG_WARNING(
+                "SYSTEM",
+                "SD initialization skipped: display unavailable"
+            );
+
+        }
 
         initialized = true;
 
@@ -160,6 +205,8 @@ namespace SystemManager {
             return;
         }
 
+        SDCardManager::loop();
+
         WiFiManager::loop();
 
         // A long press of KEY1 + KEY2 toggles the Wi-Fi subsystem.
@@ -168,10 +215,21 @@ namespace SystemManager {
         if (ButtonManager::consumeWifiToggleRequest()) {
 
             if (WiFiManager::isEnabled()) {
-                LOG_INFO("SYSTEM", "Wi-Fi toggle requested: disabling Wi-Fi");
+
+                LOG_INFO(
+                    "SYSTEM",
+                    "Wi-Fi toggle requested: disabling Wi-Fi"
+                );
+
                 WiFiManager::disable();
+
             } else {
-                LOG_INFO("SYSTEM", "Wi-Fi toggle requested: enabling Wi-Fi");
+
+                LOG_INFO(
+                    "SYSTEM",
+                    "Wi-Fi toggle requested: enabling Wi-Fi"
+                );
+
                 if (!WiFiManager::enable()) {
                     LOG_ERROR("SYSTEM", "Could not enable Wi-Fi");
                 }

@@ -1,6 +1,8 @@
+
 #pragma once
 
 #include <Arduino.h>
+#include <SPI.h>
 
 namespace DisplayManager {
 
@@ -20,20 +22,16 @@ namespace DisplayManager {
 
     /**
      * @brief Initializes the reTerminal E1001 display.
-     * @return true if the display was initialized successfully.
      */
     bool begin();
 
     /**
      * @brief Clears the display to white and performs a full refresh.
-     * @return true if the refresh completed successfully.
      */
     bool clear();
 
     /**
-     * @brief Draws the Hello World startup screen and refreshes the display.
-     * @param status Firmware and network information supplied by SystemManager.
-     * @return true if the refresh completed successfully.
+     * @brief Draws the startup screen and refreshes the display.
      */
     bool showHelloWorld(const Status& status);
 
@@ -41,5 +39,10 @@ namespace DisplayManager {
      * @brief Returns whether the display has been initialized.
      */
     bool isInitialized();
+
+    /**
+     * @brief Returns the SPI instance used by the display.
+     */
+    SPIClass* getSPIInstance();
 
 } // namespace DisplayManager
