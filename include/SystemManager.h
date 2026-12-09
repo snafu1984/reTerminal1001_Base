@@ -17,4 +17,4 @@ namespace SystemManager {
      */
     bool isInitialized();
 
-}
+} // namespace SystemManager

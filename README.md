@@ -2,7 +2,7 @@
 
 A reusable PlatformIO foundation for applications running on the Seeed Studio reTerminal E1001.
 
-The purpose of this repository is to separate reusable hardware and platform services from application-specific features. Projects such as the recipe display should build on this foundation rather than duplicate their core modules.
+The purpose of this repository is to separate reusable hardware and platform services from application-specific features. Projects such as the recipe display should build on this foundation rather than duplicate its core modules.
 
 ## Project goals
 
@@ -27,9 +27,7 @@ The purpose of this repository is to separate reusable hardware and platform ser
 
 The current PlatformIO board identifier is `seeed-xiao-esp32-s3-sense`, based on the previously successful prototype configuration.
 
-The project uses the Seeed Studio PlatformIO platform and the Arduino framework.
-
-Display-specific drivers and dependencies will be integrated with the DisplayManager when display functionality is implemented and tested.
+The project uses the Seeed Studio PlatformIO platform and the Arduino framework. The display driver and display-specific dependencies will be integrated with the DisplayManager when display functionality is implemented and tested.
 
 ## Repository layout
 
@@ -37,18 +35,17 @@ Display-specific drivers and dependencies will be integrated with the DisplayMan
 reTerminal1001_Base/
 ├── platformio.ini
 ├── partitions.csv
+├── config.h
 ├── README.md
 ├── LICENSE
 ├── .gitignore
 ├── include/
-│   ├── config.h
 │   ├── Logger.h
 │   ├── ProjectConfig.h
 │   ├── StorageManager.h
 │   ├── SystemManager.h
 │   ├── WiFiManager.h
-│   ├── WebServerManager.h
-│   └── WebPages.h
+│   └── WebServerManager.h
 └── src/
     ├── Logger.cpp
     ├── StorageManager.cpp
@@ -83,33 +80,25 @@ It currently initializes:
 - WiFiManager
 - WebServerManager
 
-The SystemManager also coordinates the regular module loop.
-
 ### WiFiManager
 
 The WiFiManager handles wireless network initialization and connection management.
 
 The startup behavior can be configured to:
 
-- `WIFI_START_DISABLED`: Keep Wi-Fi disabled during startup.
-- `WIFI_START_ENABLED`: Enable Wi-Fi during startup.
-- `WIFI_START_ON_DEMAND`: Enable Wi-Fi when explicitly requested.
-
-Wi-Fi connection settings, access point configuration and connection timeout are defined in `config.h`.
+- Start Wi-Fi disabled
+- Enable Wi-Fi during startup
+- Enable Wi-Fi on demand
 
 ### WebServerManager
 
-The WebServerManager provides the HTTP server and captive portal infrastructure.
+The WebServerManager provides the HTTP server infrastructure.
 
-Current functionality includes:
+The current implementation starts an HTTP server on port 80.
 
-- HTTP server on port 80
-- DNS handling for the captive portal
-- Web-based Wi-Fi configuration interface
-- Web pages defined separately in `WebPages.h`
-- Starting and stopping the HTTP server and DNS service
+### DisplayManager
 
-The web interface provides the infrastructure for configuring network access without requiring changes to the firmware.
+The DisplayManager drives the integrated 7.5-inch monochrome ePaper display of the reTerminal E1001 through Seeed_GFX2. It currently provides initialization, clearing, and a Hello World startup screen with firmware and network information. SystemManager supplies the status data and redraws the screen only when the network state changes.
 
 ### StorageManager
 
@@ -148,8 +137,6 @@ The partition table is defined in `partitions.csv`.
 
 The LittleFS partition uses the label `spiffs` and is mounted explicitly by the StorageManager.
 
-The two application partitions provide the flash layout required for future OTA firmware updates.
-
 ## Build and upload
 
 Build the USB environment:
@@ -176,7 +163,7 @@ Build the OTA environment:
 pio run -e ota
 ```
 
-Upload over OTA (requires compatible OTA firmware already running on the device):
+Upload over OTA (requires compatible firmware already running on the device):
 
 ```bash
 pio run -e ota -t upload
@@ -184,11 +171,9 @@ pio run -e ota -t upload
 
 Update `upload_port` in the `[env:ota]` section of `platformio.ini` if the device's IP address changes.
 
-**Note:** The PlatformIO OTA upload environment is configured, but an OTA update service within the application firmware has not yet been implemented.
-
 ## Configuration
 
-`include/config.h` is the central location for project-level compile-time settings.
+`config.h` is the central location for project-level compile-time settings.
 
 `include/ProjectConfig.h` exposes commonly used values as typed constants in the `ProjectConfig` namespace.
 
@@ -196,12 +181,10 @@ Current configuration areas:
 
 - Project name and version
 - Serial diagnostics and log verbosity
-- Startup delay
 - Wi-Fi startup policy
 - Wi-Fi access point settings
-- Wi-Fi connection timeout
-- OTA configuration defaults
-- Display geometry and orientation
+- OTA defaults
+- Display geometry
 - Button GPIO assignments and timing defaults
 - LittleFS support
 
@@ -215,13 +198,13 @@ Do not commit passwords, API keys, or other credentials. Add local credential fi
 2. [x] Implement the hardware-independent Logger module.
 3. [x] Implement SystemManager.
 4. [x] Implement WiFiManager.
-5. [x] Implement WebServerManager with captive portal support.
+5. [x] Implement WebServerManager.
 6. [x] Implement StorageManager with LittleFS support.
 7. [x] Define and verify the custom Flash partition layout.
 8. [ ] Implement and test the DisplayManager on the physical E1001.
 9. [ ] Implement the ButtonManager and button event handling.
-10. [ ] Implement an OTA update service in the application firmware.
-11. [ ] Extend diagnostics and add usage examples.
+10. [ ] Extend OTA handling and diagnostics.
+11. [ ] Add further documentation and usage examples.
 12. [ ] Tag a stable base release for use by application projects.
 
 ## Current status
@@ -236,7 +219,6 @@ Verified functionality:
 - Serial logging with all configured log levels
 - Wi-Fi connection management
 - HTTP server initialization
-- Captive portal and web-based Wi-Fi configuration infrastructure
 - Custom 32 MB Flash partition layout
 - LittleFS initialization and mounting
 - LittleFS persistence across device restarts
@@ -244,7 +226,3 @@ Verified functionality:
 Display and button functionality are still planned.
 
 The project is intended to serve as a reusable foundation for future applications running on the reTerminal E1001.
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.

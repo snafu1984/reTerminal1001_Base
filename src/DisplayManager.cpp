@@ -1,0 +1,180 @@
+#include "DisplayManager.h"
+
+#include <Seeed_GFX.h>
+
+#include "Logger.h"
+#include "ProjectConfig.h"
+
+namespace {
+
+    // Select the integrated monochrome ePaper display of the reTerminal E1001.
+    Seeed_GFX display;
+
+    bool initialized = false;
+
+    constexpr uint16_t COLOR_BLACK = TFT_BLACK;
+    constexpr uint16_t COLOR_WHITE = TFT_WHITE;
+
+    constexpr int16_t MARGIN_LEFT = 40;
+    constexpr int16_t HEADER_Y = 38;
+    constexpr int16_t SUBTITLE_Y = 105;
+    constexpr int16_t DIVIDER_Y = 160;
+    constexpr int16_t INFO_START_Y = 205;
+    constexpr int16_t INFO_LINE_SPACING = 48;
+
+    /**
+     * @brief Draws one line of information using the standard built-in font.
+     */
+    void drawInfoLine(const String& text, int16_t y) {
+        display.setTextFont(1);
+        display.setTextSize(2);
+        display.setTextColor(COLOR_BLACK, COLOR_WHITE);
+        display.drawString(text, MARGIN_LEFT, y);
+    }
+
+    /**
+     * @brief Performs a full ePaper refresh and logs any reported error.
+     */
+    bool refreshDisplay() {
+
+        const GfxResult result = display.refresh();
+
+        if (!result) {
+            LOG_ERROR("DISPLAY", "Display refresh failed: %s", result.message);
+            return false;
+        }
+
+        LOG_DEBUG("DISPLAY", "Display refresh completed");
+        return true;
+    }
+
+} // anonymous namespace
+
+namespace DisplayManager {
+
+    bool begin() {
+
+        if (initialized) {
+            return true;
+        }
+
+        LOG_INFO("DISPLAY", "Initializing reTerminal E1001 display");
+
+        // The product profile configures the E1001 board, bus and ePaper panel.
+        if (!display.begin(Seeed_Product::reTerminal_E1001)) {
+
+            const GfxResult result = display.lastResult();
+
+            LOG_ERROR(
+                "DISPLAY",
+                "Display initialization failed: %s",
+                result.message
+            );
+
+            return false;
+        }
+
+        initialized = true;
+
+        LOG_INFO(
+            "DISPLAY",
+            "Display initialized: %d x %d",
+            display.width(),
+            display.height()
+        );
+
+        return true;
+    }
+
+    bool clear() {
+
+        if (!initialized) {
+            LOG_WARNING("DISPLAY", "Cannot clear display before initialization");
+            return false;
+        }
+
+        display.fillScreen(COLOR_WHITE);
+        return refreshDisplay();
+    }
+
+    bool showHelloWorld(const Status& status) {
+
+        if (!initialized) {
+            LOG_WARNING("DISPLAY", "Cannot draw before display initialization");
+            return false;
+        }
+
+        // Start with a clean white frame buffer.
+        display.fillScreen(COLOR_WHITE);
+
+        // Main heading.
+        display.setTextFont(1);
+        display.setTextSize(4);
+        display.setTextColor(COLOR_BLACK, COLOR_WHITE);
+        display.drawString("Hello World!", MARGIN_LEFT, HEADER_Y);
+
+        // Project name.
+        display.setTextSize(2);
+        display.drawString(ProjectConfig::name, MARGIN_LEFT, SUBTITLE_Y);
+
+        // Header separator.
+        display.drawFastHLine(
+            MARGIN_LEFT,
+            DIVIDER_Y,
+            display.width() - (MARGIN_LEFT * 2),
+            COLOR_BLACK
+        );
+
+        // Firmware information.
+        drawInfoLine(
+            String("Firmware: ") + status.firmwareVersion,
+            INFO_START_Y
+        );
+
+        // Network state.
+        drawInfoLine(
+            String("WLAN: ") + status.networkStatus,
+            INFO_START_Y + INFO_LINE_SPACING
+        );
+
+        // Show the active network name when one is available.
+        if (!status.networkName.isEmpty()) {
+
+            const String label = status.accessPointActive
+                ? "Access Point: "
+                : "SSID: ";
+
+            drawInfoLine(
+                label + status.networkName,
+                INFO_START_Y + (INFO_LINE_SPACING * 2)
+            );
+        }
+
+        // The IP address belongs to the active interface: station or access point.
+        if (!status.ipAddress.isEmpty()) {
+
+            const String label = status.accessPointActive
+                ? "AP-IP: "
+                : "IP-Adresse: ";
+
+            drawInfoLine(
+                label + status.ipAddress,
+                INFO_START_Y + (INFO_LINE_SPACING * 3)
+            );
+
+        } else {
+
+            drawInfoLine(
+                "IP-Adresse: nicht verfuegbar",
+                INFO_START_Y + (INFO_LINE_SPACING * 3)
+            );
+        }
+
+        return refreshDisplay();
+    }
+
+    bool isInitialized() {
+        return initialized;
+    }
+
+} // namespace DisplayManager

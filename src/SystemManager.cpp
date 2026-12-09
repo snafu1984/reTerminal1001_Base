@@ -1,4 +1,3 @@
-
 #include "SystemManager.h"
 
 #include "Logger.h"
@@ -6,12 +5,84 @@
 #include "StorageManager.h"
 #include "WiFiManager.h"
 #include "WebServerManager.h"
+#include "DisplayManager.h"
 
 namespace {
 
     bool initialized = false;
 
-}
+    // Cached values prevent unnecessary full ePaper refreshes.
+    bool displayStatusCached = false;
+    bool lastAccessPointActive = false;
+    String lastNetworkStatus;
+    String lastNetworkName;
+    String lastIPAddress;
+
+    /**
+     * @brief Converts the WiFiManager state into a display-friendly label.
+     */
+    const char* getNetworkStatusText() {
+
+        switch (WiFiManager::getState()) {
+
+            case WiFiManager::State::Disabled:
+                return "Deaktiviert";
+
+            case WiFiManager::State::Disconnected:
+                return "Nicht verbunden";
+
+            case WiFiManager::State::Connecting:
+                return "Verbindet...";
+
+            case WiFiManager::State::Connected:
+                return "Verbunden";
+
+            case WiFiManager::State::AccessPoint:
+                return "Access Point aktiv";
+
+            case WiFiManager::State::Error:
+            default:
+                return "Fehler";
+        }
+    }
+
+    /**
+     * @brief Updates the startup screen when the network state has changed.
+     */
+    void updateDisplayStatus() {
+
+        if (!DisplayManager::isInitialized()) {
+            return;
+        }
+
+        DisplayManager::Status status;
+        status.firmwareVersion = ProjectConfig::version;
+        status.networkStatus = getNetworkStatusText();
+        status.accessPointActive = WiFiManager::isAccessPointActive();
+        status.networkName = WiFiManager::getSSID();
+        status.ipAddress = WiFiManager::getIPAddress();
+
+        const bool changed =
+            !displayStatusCached ||
+            lastNetworkStatus != status.networkStatus ||
+            lastNetworkName != status.networkName ||
+            lastIPAddress != status.ipAddress ||
+            lastAccessPointActive != status.accessPointActive;
+
+        if (!changed) {
+            return;
+        }
+
+        if (DisplayManager::showHelloWorld(status)) {
+            lastNetworkStatus = status.networkStatus;
+            lastNetworkName = status.networkName;
+            lastIPAddress = status.ipAddress;
+            lastAccessPointActive = status.accessPointActive;
+            displayStatusCached = true;
+        }
+    }
+
+} // anonymous namespace
 
 namespace SystemManager {
 
@@ -36,7 +107,7 @@ namespace SystemManager {
                  ProjectConfig::wifiStartMode);
 
         LOG_INFO("SYSTEM", "LittleFS enabled: %s",
-                ProjectConfig::littleFsEnabled ? "YES" : "NO");
+                 ProjectConfig::littleFsEnabled ? "YES" : "NO");
 
         // Initialize storage if enabled.
         if (ProjectConfig::littleFsEnabled) {
@@ -53,15 +124,24 @@ namespace SystemManager {
 
         LOG_INFO("SYSTEM", "StorageManager initialization finished");
 
-        // Initialize WiFi.
+        // Initialize Wi-Fi before drawing the initial network status.
         if (!WiFiManager::begin()) {
             LOG_WARNING("SYSTEM", "WiFi initialization failed");
         }
 
-        // Initialize web server.
+        // Initialize the web server.
         if (!WebServerManager::begin()) {
             LOG_WARNING("SYSTEM", "Web server initialization failed");
         }
+
+        // Initialize the display after the other core services.
+        if (!DisplayManager::begin()) {
+            LOG_WARNING("SYSTEM", "Display initialization failed");
+        }
+
+        // Draw the initial screen. The network status will be refreshed later
+        // if the station connection succeeds or the setup AP becomes active.
+        updateDisplayStatus();
 
         initialized = true;
 
@@ -76,6 +156,9 @@ namespace SystemManager {
 
         WiFiManager::loop();
         WebServerManager::loop();
+
+        // Update the ePaper only when the network state or address changes.
+        updateDisplayStatus();
     }
 
     bool isInitialized() {

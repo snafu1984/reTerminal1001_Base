@@ -16,12 +16,8 @@ Thumbs.db
 secrets.h
 credentials.h
 
-# Generated IDE and compilation database
-compile_commands.json
-
 build.log
 upload.log
 nvs-backup.bin
 partition-backup.bin
-
-reTerminal1001_Base.code-workspace
+compile_commands.json

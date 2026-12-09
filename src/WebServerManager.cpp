@@ -1,3 +1,4 @@
+
 #include "WebServerManager.h"
 
 #include <Arduino.h>
@@ -11,42 +12,20 @@
 
 namespace {
 
-    // -------------------------------------------------------------------------
-    // Configuration
-    // -------------------------------------------------------------------------
-
     constexpr uint16_t HTTP_PORT = 80;
     constexpr uint8_t DNS_PORT = 53;
     constexpr size_t MAX_SCAN_NETWORKS = 20;
 
-    // HTTP server instance.
     WebServer server(HTTP_PORT);
-
-    // DNS server used for captive portal requests.
     DNSServer dnsServer;
 
-    // Indicates whether the HTTP server has been initialized.
     bool initialized = false;
-
-    // Indicates whether the captive portal DNS service is running.
     bool dnsActive = false;
 
-    // Pending Wi-Fi configuration received through the web interface.
     bool connectionPending = false;
     String pendingSSID;
     String pendingPassword;
 
-
-    // -------------------------------------------------------------------------
-    // Utility functions
-    // -------------------------------------------------------------------------
-
-    /**
-     * @brief Escapes special characters for JSON output.
-     *
-     * @param input Input string.
-     * @return JSON-safe string.
-     */
     String jsonEscape(const String& input) {
 
         String output;
@@ -88,14 +67,6 @@ namespace {
         return output;
     }
 
-
-    // -------------------------------------------------------------------------
-    // HTTP request handlers
-    // -------------------------------------------------------------------------
-
-    /**
-     * @brief Serves the main setup page.
-     */
     void handleRoot() {
 
         server.send_P(
@@ -105,9 +76,6 @@ namespace {
         );
     }
 
-    /**
-     * @brief Returns the current Wi-Fi connection status as JSON.
-     */
     void handleStatus() {
 
         const bool connected = WiFiManager::isConnected();
@@ -141,14 +109,6 @@ namespace {
         );
     }
 
-    /**
-     * @brief Scans for available Wi-Fi networks.
-     *
-     * The results are returned as a JSON array containing:
-     * - SSID
-     * - RSSI
-     * - Security status
-     */
     void handleWiFiScan() {
 
         WiFiManager::Network networks[MAX_SCAN_NETWORKS];
@@ -198,12 +158,6 @@ namespace {
         );
     }
 
-    /**
-     * @brief Receives new Wi-Fi credentials from the setup page.
-     *
-     * The credentials are temporarily stored until the main loop
-     * processes the connection request.
-     */
     void handleSetupSave() {
 
         String ssid = server.arg("ssid");
@@ -235,12 +189,6 @@ namespace {
         );
     }
 
-    /**
-     * @brief Handles unknown HTTP requests.
-     *
-     * When the configuration access point is active,
-     * unknown requests are redirected to the setup page.
-     */
     void handleNotFound() {
 
         if (WiFiManager::isAccessPointActive()) {
@@ -265,14 +213,6 @@ namespace {
         );
     }
 
-
-    // -------------------------------------------------------------------------
-    // HTTP route configuration
-    // -------------------------------------------------------------------------
-
-    /**
-     * @brief Registers all HTTP routes.
-     */
     void setupRoutes() {
 
         server.on("/", HTTP_GET, handleRoot);
@@ -294,22 +234,10 @@ namespace {
         server.onNotFound(handleNotFound);
     }
 
-
-    // -------------------------------------------------------------------------
-    // Captive portal DNS management
-    // -------------------------------------------------------------------------
-
-    /**
-     * @brief Starts or stops the captive portal DNS service.
-     *
-     * DNS redirection is only active while the configuration
-     * access point is running.
-     */
     void updateCaptivePortal() {
 
         const bool apActive = WiFiManager::isAccessPointActive();
 
-        // Start DNS redirection when the access point becomes active.
         if (apActive && !dnsActive) {
 
             const IPAddress apIP = WiFi.softAPIP();
@@ -321,21 +249,16 @@ namespace {
             );
 
             if (dnsActive) {
-
                 LOG_INFO(
                     "WEB",
                     "Captive portal DNS started at %s",
                     apIP.toString().c_str()
                 );
-
             } else {
-
                 LOG_ERROR("WEB", "Could not start captive portal DNS");
-
             }
         }
 
-        // Stop DNS redirection when the access point is no longer active.
         if (!apActive && dnsActive) {
 
             dnsServer.stop();
@@ -345,20 +268,10 @@ namespace {
         }
     }
 
-} // anonymous namespace
-
-
-// =============================================================================
-// WebServerManager namespace
-// =============================================================================
+}
 
 namespace WebServerManager {
 
-    /**
-     * @brief Initializes the HTTP server and captive portal.
-     *
-     * @return true if initialization was successful.
-     */
     bool begin() {
 
         if (initialized) {
@@ -382,29 +295,20 @@ namespace WebServerManager {
         return true;
     }
 
-    /**
-     * @brief Handles incoming HTTP and DNS requests.
-     *
-     * Also processes pending Wi-Fi configuration requests.
-     */
     void loop() {
 
         if (!initialized) {
             return;
         }
 
-        // Handle incoming HTTP requests.
         server.handleClient();
 
-        // Keep captive portal DNS state synchronized.
         updateCaptivePortal();
 
-        // Process DNS requests while the captive portal is active.
         if (dnsActive) {
             dnsServer.processNextRequest();
         }
 
-        // Process pending Wi-Fi connection requests.
         if (connectionPending) {
 
             connectionPending = false;
@@ -429,23 +333,17 @@ namespace WebServerManager {
         }
     }
 
-    /**
-     * @brief Stops the HTTP server and DNS service.
-     */
     void stop() {
 
         if (!initialized) {
             return;
         }
 
-        // Stop captive portal DNS if active.
         if (dnsActive) {
-
             dnsServer.stop();
             dnsActive = false;
         }
 
-        // Stop the HTTP server.
         server.stop();
 
         initialized = false;
@@ -453,14 +351,9 @@ namespace WebServerManager {
         LOG_INFO("WEB", "Web server stopped");
     }
 
-    /**
-     * @brief Checks whether the HTTP server is running.
-     *
-     * @return true if the server is initialized.
-     */
     bool isRunning() {
-
         return initialized;
     }
 
-} // namespace WebServerManager
+}
+
