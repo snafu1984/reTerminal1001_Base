@@ -140,3 +140,14 @@
 #ifndef CONFIG_USE_LITTLEFS
 #define CONFIG_USE_LITTLEFS 1
 #endif
+
+// -----------------------------------------------------------------------------
+// SD card configuration
+// -----------------------------------------------------------------------------
+
+// Enable or disable the onboard SD card support.
+// Set to 1 to initialize and use the SD card.
+// Set to 0 to completely disable SD card support.
+#ifndef CONFIG_SD_CARD_ENABLED
+#define CONFIG_SD_CARD_ENABLED 1
+#endif

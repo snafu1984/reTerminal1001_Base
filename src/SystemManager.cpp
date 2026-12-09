@@ -1,6 +1,7 @@
 
 #include "SystemManager.h"
 
+#include "config.h"
 #include "Logger.h"
 #include "ProjectConfig.h"
 #include "StorageManager.h"
@@ -8,7 +9,10 @@
 #include "WebServerManager.h"
 #include "DisplayManager.h"
 #include "ButtonManager.h"
+
+#if CONFIG_SD_CARD_ENABLED
 #include "SDCardManager.h"
+#endif
 
 namespace {
 
@@ -124,6 +128,12 @@ namespace SystemManager {
             ProjectConfig::littleFsEnabled ? "YES" : "NO"
         );
 
+        LOG_INFO(
+            "SYSTEM",
+            "SD card support: %s",
+            CONFIG_SD_CARD_ENABLED ? "ENABLED" : "DISABLED"
+        );
+
         // Initialize hardware buttons before entering the main update loop.
         if (!ButtonManager::begin()) {
             LOG_WARNING("SYSTEM", "Button manager initialization failed");
@@ -162,6 +172,8 @@ namespace SystemManager {
         // Draw the initial screen before starting SD card initialization.
         updateDisplayStatus();
 
+#if CONFIG_SD_CARD_ENABLED
+
         // Initialize the SD card manager using the display SPI instance.
         if (DisplayManager::isInitialized()) {
 
@@ -194,6 +206,12 @@ namespace SystemManager {
 
         }
 
+#else
+
+        LOG_INFO("SYSTEM", "SD card support disabled by configuration");
+
+#endif
+
         initialized = true;
 
         LOG_INFO("SYSTEM", "System initialization complete");
@@ -205,7 +223,9 @@ namespace SystemManager {
             return;
         }
 
+#if CONFIG_SD_CARD_ENABLED
         SDCardManager::loop();
+#endif
 
         WiFiManager::loop();
 

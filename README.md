@@ -9,6 +9,7 @@ The purpose of this repository is to separate reusable hardware and platform ser
 - Keep hardware access behind small, focused manager classes.
 - Centralize user-adjustable settings.
 - Keep normal operation independent of Wi-Fi.
+- Make optional hardware features configurable.
 - Make modules reusable across multiple E1001 applications.
 - Add hardware-dependent code incrementally and verify it on the device.
 - Keep application-specific features out of this base repository.
@@ -89,9 +90,11 @@ It currently initializes:
 - WiFiManager
 - WebServerManager
 - DisplayManager
-- SDCardManager
+- SDCardManager (optional)
 
 It also coordinates Wi-Fi state changes requested by the ButtonManager and provides system status information to the DisplayManager.
+
+Optional hardware modules are controlled centrally through compile-time configuration.
 
 ### ButtonManager
 
@@ -115,7 +118,7 @@ The on-demand mode starts with Wi-Fi disabled. A long press of KEY1 and KEY2 ena
 
 When Wi-Fi is enabled, the manager attempts to connect using the stored credentials. The setup access point is available as a fallback if no connection can be established.
 
-Both the always-enabled and on-demand startup modes have been tested successfully on the physical E1001.
+The always-enabled and on-demand startup modes have been tested successfully on the physical E1001.
 
 ### WebServerManager
 
@@ -133,7 +136,7 @@ It currently provides initialization, clearing, and a Hello World startup screen
 
 SystemManager supplies the status data and redraws the screen when the network state changes.
 
-The DisplayManager also provides access to the SPI instance used by the display controller. This SPI instance is shared with the SDCardManager.
+The DisplayManager also provides access to the SPI instance used by the display controller. This SPI instance can be shared with the SDCardManager.
 
 ### StorageManager
 
@@ -159,6 +162,8 @@ The current partition layout reserves approximately 16 MB for LittleFS.
 ### SDCardManager
 
 The SDCardManager handles the onboard microSD card slot.
+
+SD card support is optional and can be enabled or disabled through `CONFIG_SD_CARD_ENABLED` in `include/config.h`.
 
 Current functionality includes:
 
@@ -190,6 +195,8 @@ The SDCardManager obtains this instance through the display driver and attaches 
 Using a separate SPI instance caused SD initialization to hang during earlier tests. Reusing the display's SPI instance resolved this issue.
 
 The SD card is initialized at 400 kHz. A 16 GB FAT32 card has been successfully detected, mounted and read on the physical E1001.
+
+When SD card support is disabled, the SDCardManager is not initialized or called from the main update loop. No SD card detection, power control or additional SD SPI configuration is performed.
 
 ## Flash partition layout
 
@@ -257,8 +264,57 @@ Current configuration areas:
 - Display geometry
 - Button GPIO assignments and timing defaults
 - LittleFS support
+- Optional SD card support
 
-The default Wi-Fi startup policy is currently `WIFI_START_ENABLED`. Change `CONFIG_WIFI_START_MODE` in `include/config.h` to select a different startup behavior.
+### Wi-Fi startup mode
+
+The default Wi-Fi startup policy is currently `WIFI_START_ON_DEMAND`.
+
+Change `CONFIG_WIFI_START_MODE` in `include/config.h` to select a different startup behavior.
+
+Available modes:
+
+| Setting | Value | Behavior |
+|---|---:|---|
+| `WIFI_START_DISABLED` | 0 | Wi-Fi remains disabled after startup |
+| `WIFI_START_ENABLED` | 1 | Wi-Fi starts during initialization |
+| `WIFI_START_ON_DEMAND` | 2 | Wi-Fi starts only when requested |
+
+In on-demand mode, holding KEY1 and KEY2 simultaneously for 2 seconds toggles Wi-Fi.
+
+### LittleFS configuration
+
+LittleFS can be enabled or disabled through `CONFIG_USE_LITTLEFS`.
+
+```cpp
+#ifndef CONFIG_USE_LITTLEFS
+#define CONFIG_USE_LITTLEFS 1
+#endif
+```
+
+### SD card configuration
+
+SD card support can be enabled or disabled through `CONFIG_SD_CARD_ENABLED`.
+
+```cpp
+#ifndef CONFIG_SD_CARD_ENABLED
+#define CONFIG_SD_CARD_ENABLED 1
+#endif
+```
+
+Set the value to `1` to enable SD card support or `0` to disable it.
+
+When disabled:
+
+- SDCardManager is not initialized.
+- SDCardManager is not called from the main update loop.
+- The card-detect pin is not queried.
+- SD card power is not enabled.
+- No SD-specific SPI configuration is performed.
+
+This is a compile-time setting. A new firmware build and upload are required after changing it.
+
+### Credentials
 
 Do not commit passwords, API keys, or other credentials. Add local credential files to `.gitignore` before introducing them into the project.
 
@@ -275,15 +331,21 @@ Do not commit passwords, API keys, or other credentials. Add local credential fi
 9. [x] Implement ButtonManager gesture detection and SystemManager Wi-Fi toggle handling.
 10. [x] Test the KEY1 + KEY2 long-press Wi-Fi toggle on the physical E1001.
 11. [x] Implement SDCardManager and verify SD card detection, mounting and directory reading.
-12. [ ] Test SD card removal and reinsertion during operation.
-13. [ ] Test file creation, writing and reading on the SD card.
-14. [ ] Extend OTA handling and diagnostics.
-15. [ ] Add further documentation and usage examples.
-16. [ ] Tag a stable base release for use by application projects.
+12. [x] Add compile-time configuration for optional SD card support.
+13. [x] Verify system startup with SD card support enabled.
+14. [x] Verify system startup with SD card support disabled.
+15. [x] Verify Wi-Fi on-demand operation with SD card support enabled and disabled.
+16. [ ] Test SD card removal and reinsertion during operation.
+17. [ ] Test file creation, writing and reading on the SD card.
+18. [ ] Extend OTA handling and diagnostics.
+19. [ ] Add further documentation and usage examples.
+20. [ ] Tag a stable base release for use by application projects.
 
 ## Current status
 
 **Version:** 0.1.0
+
+**License:** MIT License
 
 **Status:** Core infrastructure implemented and successfully verified in several areas on the physical device.
 
@@ -292,8 +354,8 @@ Verified functionality:
 - PlatformIO compilation and USB upload
 - Serial logging with all configured log levels
 - Wi-Fi connection management
-- Wi-Fi always-enabled startup mode
 - Wi-Fi on-demand mode, including the KEY1 + KEY2 long-press toggle
+- Wi-Fi always-enabled startup mode
 - HTTP server initialization and operation
 - Custom 32 MB Flash partition layout
 - LittleFS initialization and mounting
@@ -303,7 +365,14 @@ Verified functionality:
 - Shared SPI bus operation between Seeed_GFX2 and the SD card
 - SD card mounting and filesystem access
 - Reading and listing the SD card root directory
+- System startup with SD card support enabled
+- System startup with SD card support disabled
+- Wi-Fi on-demand operation with both SD card configurations
 
 The SD card integration has been tested with a 16 GB FAT32 card. Runtime removal and reinsertion, as well as file write/read operations, are still pending.
 
 The project is intended to serve as a reusable foundation for future applications running on the reTerminal E1001.
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
