@@ -76,7 +76,7 @@
 // Default to Wi-Fi disabled. This keeps the base project usable without a
 // network connection and avoids unnecessary power consumption.
 #ifndef CONFIG_WIFI_START_MODE
-#define CONFIG_WIFI_START_MODE   WIFI_START_ENABLED
+#define CONFIG_WIFI_START_MODE   WIFI_START_ON_DEMAND
 #endif
 
 // Wi-Fi configuration
@@ -119,9 +119,8 @@
 // Hardware button configuration
 // -----------------------------------------------------------------------------
 
-// GPIO assignments from the current E1001 prototype configuration.
-// Verify these assignments against the exact hardware revision before
-// implementing or relying on button input.
+// GPIO assignments for the E1001 hardware buttons, verified against the
+// Seeed Studio E1001 hardware documentation.
 #define CONFIG_BUTTON_KEY0_PIN   3
 #define CONFIG_BUTTON_KEY1_PIN   4
 #define CONFIG_BUTTON_KEY2_PIN   5
@@ -129,7 +128,7 @@
 // Button timing defaults, expressed in milliseconds.
 // These are application-level interaction defaults, not hardware timings.
 #define CONFIG_BUTTON_DEBOUNCE_MS  35
-#define CONFIG_BUTTON_LONG_PRESS_MS 700
+#define CONFIG_BUTTON_LONG_PRESS_MS 2000
 
 // -----------------------------------------------------------------------------
 // Filesystem configuration

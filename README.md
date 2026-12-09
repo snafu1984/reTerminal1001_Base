@@ -27,7 +27,7 @@ The purpose of this repository is to separate reusable hardware and platform ser
 
 The current PlatformIO board identifier is `seeed-xiao-esp32-s3-sense`, based on the previously successful prototype configuration.
 
-The project uses the Seeed Studio PlatformIO platform and the Arduino framework. The display driver and display-specific dependencies will be integrated with the DisplayManager when display functionality is implemented and tested.
+The project uses the Seeed Studio PlatformIO platform and the Arduino framework. The display driver is integrated through the DisplayManager and Seeed_GFX2.
 
 ## Repository layout
 
@@ -40,6 +40,7 @@ reTerminal1001_Base/
 ├── LICENSE
 ├── .gitignore
 ├── include/
+│   ├── ButtonManager.h
 │   ├── Logger.h
 │   ├── ProjectConfig.h
 │   ├── StorageManager.h
@@ -47,6 +48,7 @@ reTerminal1001_Base/
 │   ├── WiFiManager.h
 │   └── WebServerManager.h
 └── src/
+    ├── ButtonManager.cpp
     ├── Logger.cpp
     ├── StorageManager.cpp
     ├── SystemManager.cpp
@@ -77,8 +79,16 @@ It currently initializes:
 
 - Logger
 - StorageManager
+- ButtonManager
 - WiFiManager
 - WebServerManager
+
+### ButtonManager
+
+The ButtonManager reads KEY1 (GPIO4) and KEY2 (GPIO5). Holding both buttons
+simultaneously for 2 seconds generates one Wi-Fi toggle request. The inputs are
+active-low and use the E1001's external pull-up resistors. SystemManager handles
+the request and calls WiFiManager to enable or disable Wi-Fi.
 
 ### WiFiManager
 
@@ -201,11 +211,12 @@ Do not commit passwords, API keys, or other credentials. Add local credential fi
 5. [x] Implement WebServerManager.
 6. [x] Implement StorageManager with LittleFS support.
 7. [x] Define and verify the custom Flash partition layout.
-8. [ ] Implement and test the DisplayManager on the physical E1001.
-9. [ ] Implement the ButtonManager and button event handling.
-10. [ ] Extend OTA handling and diagnostics.
-11. [ ] Add further documentation and usage examples.
-12. [ ] Tag a stable base release for use by application projects.
+8. [x] Implement the DisplayManager and verify the Hello World screen on the physical E1001.
+9. [x] Implement ButtonManager gesture detection and SystemManager Wi-Fi toggle handling.
+10. [ ] Test the KEY1 + KEY2 long-press Wi-Fi toggle on the physical E1001.
+11. [ ] Extend OTA handling and diagnostics.
+12. [ ] Add further documentation and usage examples.
+13. [ ] Tag a stable base release for use by application projects.
 
 ## Current status
 
@@ -222,7 +233,8 @@ Verified functionality:
 - Custom 32 MB Flash partition layout
 - LittleFS initialization and mounting
 - LittleFS persistence across device restarts
+- DisplayManager initialization and Hello World screen
 
-Display and button functionality are still planned.
+ButtonManager is implemented; the physical long-press Wi-Fi toggle still needs testing.
 
 The project is intended to serve as a reusable foundation for future applications running on the reTerminal E1001.

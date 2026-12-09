@@ -1,3 +1,4 @@
+
 #include "DisplayManager.h"
 
 #include <Seeed_GFX.h>
@@ -133,7 +134,7 @@ namespace DisplayManager {
 
         // Network state.
         drawInfoLine(
-            String("WLAN: ") + status.networkStatus,
+            String("Wi-Fi: ") + status.networkStatus,
             INFO_START_Y + INFO_LINE_SPACING
         );
 
@@ -154,8 +155,8 @@ namespace DisplayManager {
         if (!status.ipAddress.isEmpty()) {
 
             const String label = status.accessPointActive
-                ? "AP-IP: "
-                : "IP-Adresse: ";
+                ? "AP IP: "
+                : "IP Address: ";
 
             drawInfoLine(
                 label + status.ipAddress,
@@ -165,7 +166,7 @@ namespace DisplayManager {
         } else {
 
             drawInfoLine(
-                "IP-Adresse: nicht verfuegbar",
+                "IP Address: unavailable",
                 INFO_START_Y + (INFO_LINE_SPACING * 3)
             );
         }

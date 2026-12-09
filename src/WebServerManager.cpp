@@ -20,6 +20,7 @@ namespace {
     DNSServer dnsServer;
 
     bool initialized = false;
+    bool httpActive = false;
     bool dnsActive = false;
 
     bool connectionPending = false;
@@ -216,11 +217,9 @@ namespace {
     void setupRoutes() {
 
         server.on("/", HTTP_GET, handleRoot);
-
         server.on("/setup", HTTP_GET, handleRoot);
 
         server.on("/api/status", HTTP_GET, handleStatus);
-
         server.on("/api/wifi/scan", HTTP_GET, handleWiFiScan);
 
         server.on("/setup/save", HTTP_POST, handleSetupSave);
@@ -232,6 +231,40 @@ namespace {
         server.on("/ncsi.txt", HTTP_GET, handleRoot);
 
         server.onNotFound(handleNotFound);
+    }
+
+    bool isNetworkAvailable() {
+
+        return WiFiManager::isConnected() ||
+               WiFiManager::isAccessPointActive();
+    }
+
+    void updateHttpServer() {
+
+        const bool networkAvailable = isNetworkAvailable();
+
+        if (networkAvailable && !httpActive) {
+
+            server.begin();
+            httpActive = true;
+
+            LOG_INFO(
+                "WEB",
+                "HTTP server started on port %u",
+                HTTP_PORT
+            );
+        }
+
+        if (!networkAvailable && httpActive) {
+
+            server.stop();
+            httpActive = false;
+
+            LOG_INFO(
+                "WEB",
+                "HTTP server stopped: no active network interface"
+            );
+        }
     }
 
     void updateCaptivePortal() {
@@ -280,16 +313,12 @@ namespace WebServerManager {
 
         setupRoutes();
 
-        server.begin();
-
         initialized = true;
 
-        LOG_INFO(
-            "WEB",
-            "HTTP server started on port %u",
-            HTTP_PORT
-        );
+        LOG_INFO("WEB", "Web server manager initialized");
 
+        // Start HTTP/DNS only when a network interface is available.
+        updateHttpServer();
         updateCaptivePortal();
 
         return true;
@@ -301,9 +330,13 @@ namespace WebServerManager {
             return;
         }
 
-        server.handleClient();
-
+        // React to Wi-Fi activation and deactivation.
+        updateHttpServer();
         updateCaptivePortal();
+
+        if (httpActive) {
+            server.handleClient();
+        }
 
         if (dnsActive) {
             dnsServer.processNextRequest();
@@ -344,11 +377,14 @@ namespace WebServerManager {
             dnsActive = false;
         }
 
-        server.stop();
+        if (httpActive) {
+            server.stop();
+            httpActive = false;
+        }
 
         initialized = false;
 
-        LOG_INFO("WEB", "Web server stopped");
+        LOG_INFO("WEB", "Web server manager stopped");
     }
 
     bool isRunning() {
@@ -356,4 +392,3 @@ namespace WebServerManager {
     }
 
 }
-

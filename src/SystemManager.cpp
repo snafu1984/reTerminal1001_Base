@@ -6,6 +6,7 @@
 #include "WiFiManager.h"
 #include "WebServerManager.h"
 #include "DisplayManager.h"
+#include "ButtonManager.h"
 
 namespace {
 
@@ -18,31 +19,31 @@ namespace {
     String lastNetworkName;
     String lastIPAddress;
 
-    /**
-     * @brief Converts the WiFiManager state into a display-friendly label.
-     */
+   /**
+    * @brief Converts the WiFiManager state into an English display label.
+    */
     const char* getNetworkStatusText() {
 
         switch (WiFiManager::getState()) {
 
             case WiFiManager::State::Disabled:
-                return "Deaktiviert";
+                return "Disabled";
 
             case WiFiManager::State::Disconnected:
-                return "Nicht verbunden";
+                return "Disconnected";
 
             case WiFiManager::State::Connecting:
-                return "Verbindet...";
+                return "Connecting...";
 
             case WiFiManager::State::Connected:
-                return "Verbunden";
+                return "Connected";
 
             case WiFiManager::State::AccessPoint:
-                return "Access Point aktiv";
+                return "Access Point active";
 
             case WiFiManager::State::Error:
             default:
-                return "Fehler";
+                return "Error";
         }
     }
 
@@ -109,6 +110,11 @@ namespace SystemManager {
         LOG_INFO("SYSTEM", "LittleFS enabled: %s",
                  ProjectConfig::littleFsEnabled ? "YES" : "NO");
 
+        // Initialize hardware buttons before entering the main update loop.
+        if (!ButtonManager::begin()) {
+            LOG_WARNING("SYSTEM", "Button manager initialization failed");
+        }
+
         // Initialize storage if enabled.
         if (ProjectConfig::littleFsEnabled) {
 
@@ -155,6 +161,23 @@ namespace SystemManager {
         }
 
         WiFiManager::loop();
+
+        // A long press of KEY1 + KEY2 toggles the Wi-Fi subsystem.
+        ButtonManager::loop();
+
+        if (ButtonManager::consumeWifiToggleRequest()) {
+
+            if (WiFiManager::isEnabled()) {
+                LOG_INFO("SYSTEM", "Wi-Fi toggle requested: disabling Wi-Fi");
+                WiFiManager::disable();
+            } else {
+                LOG_INFO("SYSTEM", "Wi-Fi toggle requested: enabling Wi-Fi");
+                if (!WiFiManager::enable()) {
+                    LOG_ERROR("SYSTEM", "Could not enable Wi-Fi");
+                }
+            }
+        }
+
         WebServerManager::loop();
 
         // Update the ePaper only when the network state or address changes.
