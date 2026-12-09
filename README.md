@@ -35,6 +35,7 @@ The project uses the Seeed Studio PlatformIO platform and the Arduino framework.
 
 ```text
 reTerminal1001_Base/
+
 ├── platformio.ini
 ├── partitions.csv
 ├── README.md
@@ -174,6 +175,8 @@ Current functionality includes:
 - Retrieving filesystem capacity and used space
 - Listing files and directories in the root directory
 - Monitoring card presence during operation
+- Automatically mounting the card after insertion
+- Automatically unmounting the card after removal
 
 The current hardware pin assignment is:
 
@@ -195,6 +198,20 @@ The SDCardManager obtains this instance through the display driver and attaches 
 Using a separate SPI instance caused SD initialization to hang during earlier tests. Reusing the display's SPI instance resolved this issue.
 
 The SD card is initialized at 400 kHz. A 16 GB FAT32 card has been successfully detected, mounted and read on the physical E1001.
+
+The following SD card operations have been verified on the physical device:
+
+- Mounting and unmounting
+- Reading directory contents
+- Creating files
+- Writing file contents
+- Reading and verifying file contents
+- Appending data to existing files
+- Deleting files
+- Removing and reinserting the card during operation
+- Automatically mounting the card again after reinsertion
+
+The file operation tests were performed as temporary diagnostic tests. The corresponding test code has been removed from the normal SDCardManager implementation.
 
 When SD card support is disabled, the SDCardManager is not initialized or called from the main update loop. No SD card detection, power control or additional SD SPI configuration is performed.
 
@@ -335,8 +352,8 @@ Do not commit passwords, API keys, or other credentials. Add local credential fi
 13. [x] Verify system startup with SD card support enabled.
 14. [x] Verify system startup with SD card support disabled.
 15. [x] Verify Wi-Fi on-demand operation with SD card support enabled and disabled.
-16. [ ] Test SD card removal and reinsertion during operation.
-17. [ ] Test file creation, writing and reading on the SD card.
+16. [x] Test SD card removal and reinsertion during operation.
+17. [x] Test file creation, writing, reading, appending and deletion on the SD card.
 18. [ ] Extend OTA handling and diagnostics.
 19. [ ] Add further documentation and usage examples.
 20. [ ] Tag a stable base release for use by application projects.
@@ -365,11 +382,17 @@ Verified functionality:
 - Shared SPI bus operation between Seeed_GFX2 and the SD card
 - SD card mounting and filesystem access
 - Reading and listing the SD card root directory
+- SD card file creation, writing, reading, appending and deletion
+- SD card removal and reinsertion during operation
+- Automatic unmounting after card removal
+- Automatic remounting after card reinsertion
 - System startup with SD card support enabled
 - System startup with SD card support disabled
 - Wi-Fi on-demand operation with both SD card configurations
 
-The SD card integration has been tested with a 16 GB FAT32 card. Runtime removal and reinsertion, as well as file write/read operations, are still pending.
+The SD card integration has been tested with a 16 GB FAT32 card. Card detection, filesystem access, file operations and runtime removal/reinsertion have been verified successfully.
+
+The temporary file operation test code has been removed from the normal runtime implementation.
 
 The project is intended to serve as a reusable foundation for future applications running on the reTerminal E1001.
 
