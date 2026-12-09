@@ -15,3 +15,8 @@ Thumbs.db
 # Local credentials and private configuration
 secrets.h
 credentials.h
+
+build.log
+upload.log
+nvs-backup.bin
+partition-backup.bin

@@ -46,13 +46,13 @@
 // Default verbosity for development builds.
 // A future Logger module will interpret this setting.
 #ifndef CONFIG_LOG_LEVEL
-#define CONFIG_LOG_LEVEL         LOG_LEVEL_INFO
+#define CONFIG_LOG_LEVEL         LOG_LEVEL_DEBUG
 #endif
 
 // Optional startup delay for debugging.
 // Set to 0 for normal operation.
 #ifndef CONFIG_STARTUP_DELAY_MS
-#define CONFIG_STARTUP_DELAY_MS 0
+#define CONFIG_STARTUP_DELAY_MS 5000
 #endif
 
 // -----------------------------------------------------------------------------
@@ -135,9 +135,9 @@
 // Filesystem configuration
 // -----------------------------------------------------------------------------
 
-// Enable the planned LittleFS storage backend.
-// The filesystem implementation and partition layout will be added and tested
-// separately; this switch does not initialize or mount a filesystem by itself.
+// Enable or disable the LittleFS storage backend.
+// The filesystem is mounted during SystemManager initialization.
+// The partition must exist and contain a valid LittleFS filesystem.
 #ifndef CONFIG_USE_LITTLEFS
-#define CONFIG_USE_LITTLEFS      1
+#define CONFIG_USE_LITTLEFS 1
 #endif
