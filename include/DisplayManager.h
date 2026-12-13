@@ -18,6 +18,8 @@ namespace DisplayManager {
         bool accessPointActive = false;
         String networkName;
         String ipAddress;
+        bool batteryAvailable = false;
+        uint8_t batteryPercent = 0;
     };
 
     /**

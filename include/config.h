@@ -151,3 +151,44 @@
 #ifndef CONFIG_SD_CARD_ENABLED
 #define CONFIG_SD_CARD_ENABLED 1
 #endif
+
+// -----------------------------------------------------------------------------
+// Battery monitoring configuration
+// -----------------------------------------------------------------------------
+
+// Enable or disable the onboard battery voltage monitor.
+// Set to 0 to prevent BatteryManager initialization and ADC/GPIO access.
+#ifndef CONFIG_BATTERY_MONITOR_ENABLED
+#define CONFIG_BATTERY_MONITOR_ENABLED 1
+#endif
+
+// E1001 battery measurement circuit pins.
+#ifndef CONFIG_BATTERY_ENABLE_PIN
+#define CONFIG_BATTERY_ENABLE_PIN 21
+#endif
+
+#ifndef CONFIG_BATTERY_ADC_PIN
+#define CONFIG_BATTERY_ADC_PIN 1
+#endif
+
+// Measurement timing and filtering.
+#ifndef CONFIG_BATTERY_SAMPLE_COUNT
+#define CONFIG_BATTERY_SAMPLE_COUNT 20
+#endif
+
+#ifndef CONFIG_BATTERY_SAMPLE_INTERVAL_MS
+#define CONFIG_BATTERY_SAMPLE_INTERVAL_MS 5
+#endif
+
+#ifndef CONFIG_BATTERY_SETTLE_TIME_MS
+#define CONFIG_BATTERY_SETTLE_TIME_MS 100
+#endif
+
+#ifndef CONFIG_BATTERY_UPDATE_INTERVAL_MS
+#define CONFIG_BATTERY_UPDATE_INTERVAL_MS 2000
+#endif
+
+// The onboard voltage divider scales the battery voltage by 1:2.
+#ifndef CONFIG_BATTERY_DIVIDER_MULTIPLIER
+#define CONFIG_BATTERY_DIVIDER_MULTIPLIER 2.0f
+#endif

@@ -61,4 +61,22 @@ namespace ProjectConfig {
     inline constexpr uint16_t otaPort = CONFIG_OTA_PORT;
     inline constexpr bool littleFsEnabled = CONFIG_USE_LITTLEFS;
 
+    // -------------------------------------------------------------------------
+    // Battery monitoring
+    // -------------------------------------------------------------------------
+
+    inline constexpr bool batteryMonitorEnabled =
+        CONFIG_BATTERY_MONITOR_ENABLED;
+    inline constexpr uint8_t batteryEnablePin = CONFIG_BATTERY_ENABLE_PIN;
+    inline constexpr uint8_t batteryAdcPin = CONFIG_BATTERY_ADC_PIN;
+    inline constexpr uint8_t batterySampleCount = CONFIG_BATTERY_SAMPLE_COUNT;
+    inline constexpr uint16_t batterySampleIntervalMs =
+        CONFIG_BATTERY_SAMPLE_INTERVAL_MS;
+    inline constexpr uint16_t batterySettleTimeMs =
+        CONFIG_BATTERY_SETTLE_TIME_MS;
+    inline constexpr uint32_t batteryUpdateIntervalMs =
+        CONFIG_BATTERY_UPDATE_INTERVAL_MS;
+    inline constexpr float batteryDividerMultiplier =
+        CONFIG_BATTERY_DIVIDER_MULTIPLIER;
+
 } // namespace ProjectConfig

@@ -25,6 +25,53 @@ namespace {
     constexpr int16_t INFO_LINE_SPACING = 48;
 
     /**
+     * @brief Draws a compact battery icon and percentage in the top-right corner.
+     */
+    void drawBatteryIndicator(uint8_t percent) {
+
+        // Keep the indicator within the header area and away from the title.
+        constexpr int16_t ICON_WIDTH = 25;
+        constexpr int16_t ICON_HEIGHT = 13;
+        constexpr int16_t RIGHT_MARGIN = 40;
+        constexpr int16_t TEXT_GAP = 9;
+        constexpr int16_t TEXT_WIDTH = 52;
+
+        const int16_t textX = display.width() - RIGHT_MARGIN - TEXT_WIDTH;
+        const int16_t iconX = textX - TEXT_GAP - ICON_WIDTH - 3;
+        const int16_t iconY = HEADER_Y + 7;
+
+        // Battery outline and terminal.
+        display.drawRect(iconX, iconY, ICON_WIDTH, ICON_HEIGHT, COLOR_BLACK);
+        display.fillRect(
+            iconX + ICON_WIDTH,
+            iconY + 4,
+            3,
+            5,
+            COLOR_BLACK
+        );
+
+        // Draw the fill level inside the outline.
+        const uint8_t clampedPercent = percent > 100 ? 100 : percent;
+        const int16_t fillWidth =
+            static_cast<int16_t>((ICON_WIDTH - 4) * clampedPercent / 100);
+
+        if (fillWidth > 0) {
+            display.fillRect(
+                iconX + 2,
+                iconY + 2,
+                fillWidth,
+                ICON_HEIGHT - 4,
+                COLOR_BLACK
+            );
+        }
+
+        display.setTextFont(1);
+        display.setTextSize(2);
+        display.setTextColor(COLOR_BLACK, COLOR_WHITE);
+        display.drawString(String(clampedPercent) + "%", textX, HEADER_Y + 3);
+    }
+
+    /**
      * @brief Draws one line of information using the standard built-in font.
      */
     void drawInfoLine(const String& text, int16_t y) {
@@ -153,6 +200,11 @@ namespace DisplayManager {
         display.setTextSize(4);
         display.setTextColor(COLOR_BLACK, COLOR_WHITE);
         display.drawString("Hello World!", MARGIN_LEFT, HEADER_Y);
+
+        // Show the battery state when a valid measurement is available.
+        if (status.batteryAvailable) {
+            drawBatteryIndicator(status.batteryPercent);
+        }
 
         // Project name.
         display.setTextSize(2);

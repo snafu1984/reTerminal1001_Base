@@ -42,6 +42,7 @@ reTerminal1001_Base/
 ├── LICENSE
 ├── .gitignore
 ├── include/
+│   ├── BatteryManager.h
 │   ├── ButtonManager.h
 │   ├── config.h
 │   ├── DisplayManager.h
@@ -54,6 +55,7 @@ reTerminal1001_Base/
 │   ├── WebServerManager.h
 │   └── WiFiManager.h
 └── src/
+    ├── BatteryManager.cpp
     ├── ButtonManager.cpp
     ├── DisplayManager.cpp
     ├── Logger.cpp
@@ -92,6 +94,7 @@ It currently initializes:
 - WebServerManager
 - DisplayManager
 - SDCardManager (optional)
+- BatteryManager (optional)
 
 It also coordinates Wi-Fi state changes requested by the ButtonManager and provides system status information to the DisplayManager.
 
@@ -133,9 +136,9 @@ The server is stopped when Wi-Fi is disabled. The manager also supports operatio
 
 The DisplayManager drives the integrated 7.5-inch monochrome ePaper display of the reTerminal E1001 through Seeed_GFX2.
 
-It currently provides initialization, clearing, and a Hello World startup screen with firmware and network information.
+It currently provides initialization, clearing, and a Hello World startup screen with firmware and network information. When battery monitoring is enabled and a valid measurement is available, a compact battery icon and the estimated state of charge are shown in the top-right corner.
 
-SystemManager supplies the status data and redraws the screen when the network state changes.
+SystemManager supplies the status data and redraws the screen when the network state, IP address, or displayed battery percentage changes. Battery measurements run on their configured interval, but the ePaper is not refreshed for every measurement: a refresh occurs only when the displayed integer percentage changes or the first valid reading becomes available.
 
 The DisplayManager also provides access to the SPI instance used by the display controller. This SPI instance can be shared with the SDCardManager.
 
@@ -159,6 +162,33 @@ LittleFS is mounted using the dedicated `spiffs` partition defined in `partition
 The filesystem is initialized without automatic formatting. This prevents accidental data loss if mounting fails.
 
 The current partition layout reserves approximately 16 MB for LittleFS.
+
+### BatteryManager
+
+The BatteryManager measures the onboard battery voltage and estimates the state of charge (SoC). It is optional and can be enabled or disabled through `CONFIG_BATTERY_MONITOR_ENABLED` in `include/config.h`.
+
+The manager uses the E1001 battery measurement circuit:
+
+| Function | GPIO |
+|---|---:|
+| Battery measurement enable (`BAT_EN`) | GPIO21 |
+| Battery ADC input (`VBAT_ADC`) | GPIO1 |
+
+The measurement circuit is enabled only while taking a reading. The ADC is configured for 12-bit resolution and 11 dB attenuation. The ADC pin voltage is converted to battery voltage using the onboard 1:2 voltage divider. Each reading averages 20 samples by default, after a 100 ms settling period. Measurements are performed every 2 seconds by default.
+
+The state-of-charge estimate uses the voltage calibration curve carried over from the previous E1001 ESPHome configuration, with linear interpolation between calibration points. This is a voltage-based estimate, not a direct measurement of remaining battery capacity. Actual SoC can vary with load, temperature, battery age and cell condition. The curve should be validated against measurements on the physical device before relying on the percentage as an accurate capacity indicator.
+
+The latest values are available through the BatteryManager interface:
+
+- `BatteryManager::getVoltage()` - battery voltage in volts
+- `BatteryManager::getStateOfCharge()` - estimated SoC in percent
+- `BatteryManager::getAdcMillivolts()` - ADC input voltage in millivolts
+- `BatteryManager::getRawAverage()` - averaged raw ADC reading
+- `BatteryManager::isAvailable()` - whether a measurement has completed
+
+When `CONFIG_BATTERY_MONITOR_ENABLED` is set to `1`, the DisplayManager shows the estimated state of charge in the top-right corner after the first valid battery measurement. Set the option to `0` to disable both battery measurement and its display indicator.
+
+When battery monitoring is disabled, BatteryManager is not initialized or called from the main update loop, and its GPIO pins are not configured.
 
 ### SDCardManager
 
@@ -230,6 +260,18 @@ The project uses a custom partition table configured for 32 MB Flash.
 The partition table is defined in `partitions.csv`.
 
 The LittleFS partition uses the label `spiffs` and is mounted explicitly by the StorageManager.
+
+## Optional hardware configuration
+
+Optional hardware features are controlled in `include/config.h`.
+
+| Setting | Default | Description |
+|---|---:|---|
+| `CONFIG_USE_LITTLEFS` | `1` | Enable LittleFS storage |
+| `CONFIG_SD_CARD_ENABLED` | `1` | Enable onboard microSD support |
+| `CONFIG_BATTERY_MONITOR_ENABLED` | `1` | Enable onboard battery monitoring |
+
+Set an option to `0` to disable the corresponding module. A new firmware build and upload are required after changing a compile-time setting. Battery measurement pins, sampling parameters and divider multiplier can also be adjusted through the related `CONFIG_BATTERY_*` settings in `config.h`.
 
 ## Build and upload
 

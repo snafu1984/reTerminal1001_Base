@@ -14,6 +14,10 @@
 #include "SDCardManager.h"
 #endif
 
+#if CONFIG_BATTERY_MONITOR_ENABLED
+#include "BatteryManager.h"
+#endif
+
 namespace {
 
     bool initialized = false;
@@ -21,6 +25,8 @@ namespace {
     // Cached values prevent unnecessary full ePaper refreshes.
     bool displayStatusCached = false;
     bool lastAccessPointActive = false;
+    bool lastBatteryAvailable = false;
+    uint8_t lastBatteryPercent = 0;
     String lastNetworkStatus;
     String lastNetworkName;
     String lastIPAddress;
@@ -69,12 +75,22 @@ namespace {
         status.networkName = WiFiManager::getSSID();
         status.ipAddress = WiFiManager::getIPAddress();
 
+#if CONFIG_BATTERY_MONITOR_ENABLED
+        status.batteryAvailable = BatteryManager::isAvailable();
+        if (status.batteryAvailable) {
+            status.batteryPercent = BatteryManager::getStateOfCharge();
+        }
+#endif
+
         const bool changed =
             !displayStatusCached ||
             lastNetworkStatus != status.networkStatus ||
             lastNetworkName != status.networkName ||
             lastIPAddress != status.ipAddress ||
-            lastAccessPointActive != status.accessPointActive;
+            lastAccessPointActive != status.accessPointActive ||
+            lastBatteryAvailable != status.batteryAvailable ||
+            (status.batteryAvailable &&
+             lastBatteryPercent != status.batteryPercent);
 
         if (!changed) {
             return;
@@ -85,6 +101,8 @@ namespace {
             lastNetworkName = status.networkName;
             lastIPAddress = status.ipAddress;
             lastAccessPointActive = status.accessPointActive;
+            lastBatteryAvailable = status.batteryAvailable;
+            lastBatteryPercent = status.batteryPercent;
             displayStatusCached = true;
         }
     }
@@ -132,6 +150,12 @@ namespace SystemManager {
             "SYSTEM",
             "SD card support: %s",
             CONFIG_SD_CARD_ENABLED ? "ENABLED" : "DISABLED"
+        );
+
+        LOG_INFO(
+            "SYSTEM",
+            "Battery monitor: %s",
+            CONFIG_BATTERY_MONITOR_ENABLED ? "ENABLED" : "DISABLED"
         );
 
         // Initialize hardware buttons before entering the main update loop.
@@ -212,6 +236,15 @@ namespace SystemManager {
 
 #endif
 
+#if CONFIG_BATTERY_MONITOR_ENABLED
+        // Initialize the onboard battery monitor when enabled in config.h.
+        if (!BatteryManager::begin()) {
+            LOG_WARNING("SYSTEM", "Battery monitor initialization failed");
+        }
+#else
+        LOG_INFO("SYSTEM", "Battery monitor disabled by configuration");
+#endif
+
         initialized = true;
 
         LOG_INFO("SYSTEM", "System initialization complete");
@@ -225,6 +258,10 @@ namespace SystemManager {
 
 #if CONFIG_SD_CARD_ENABLED
         SDCardManager::loop();
+#endif
+
+#if CONFIG_BATTERY_MONITOR_ENABLED
+        BatteryManager::loop();
 #endif
 
         WiFiManager::loop();
@@ -258,7 +295,9 @@ namespace SystemManager {
 
         WebServerManager::loop();
 
-        // Update the ePaper only when the network state or address changes.
+        // Update the ePaper only when displayed network or battery data changes.
+        // Battery readings are frequent, but the display refreshes only when the
+        // integer percentage changes (or the first valid reading becomes available).
         updateDisplayStatus();
     }
 
