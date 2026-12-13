@@ -48,6 +48,7 @@ reTerminal1001_Base/
 │   ├── DisplayManager.h
 │   ├── Logger.h
 │   ├── ProjectConfig.h
+│   ├── RTCManager.h
 │   ├── SDCardManager.h
 │   ├── StorageManager.h
 │   ├── SystemManager.h
@@ -59,6 +60,7 @@ reTerminal1001_Base/
     ├── ButtonManager.cpp
     ├── DisplayManager.cpp
     ├── Logger.cpp
+    ├── RTCManager.cpp
     ├── main.cpp
     ├── SDCardManager.cpp
     ├── StorageManager.cpp
@@ -95,6 +97,7 @@ It currently initializes:
 - DisplayManager
 - SDCardManager (optional)
 - BatteryManager (optional)
+- RTCManager (optional)
 
 It also coordinates Wi-Fi state changes requested by the ButtonManager and provides system status information to the DisplayManager.
 
@@ -189,6 +192,27 @@ The latest values are available through the BatteryManager interface:
 When `CONFIG_BATTERY_MONITOR_ENABLED` is set to `1`, the DisplayManager shows the estimated state of charge in the top-right corner after the first valid battery measurement. Set the option to `0` to disable both battery measurement and its display indicator.
 
 When battery monitoring is disabled, BatteryManager is not initialized or called from the main update loop, and its GPIO pins are not configured.
+
+### RTCManager
+
+The RTCManager controls the onboard PCF8563 real-time clock and synchronizes the ESP32 system clock using NTP whenever Wi-Fi is connected. RTC support is optional and can be enabled or disabled through `CONFIG_RTC_ENABLED` in `include/config.h`.
+
+The E1001 hardware connections are:
+
+| Function | GPIO / Address |
+|---|---:|
+| I²C SDA | GPIO19 |
+| I²C SCL | GPIO20 |
+| PCF8563 address | `0x51` |
+| Backup battery | CR1220 |
+
+At startup, the manager probes the PCF8563 and checks its voltage-low (VL) flag. If the stored date is valid, it restores the ESP32 system clock from the RTC before Wi-Fi initialization. When Wi-Fi becomes connected, SNTP starts using the configured NTP servers. Each successful NTP synchronization updates the hardware RTC.
+
+The RTC and system clock store UTC. Local timezone conversion should be applied by the application when formatting a date/time for display. The PCF8563 stores a two-digit year; this implementation accepts dates from 2024 through 2099. If the RTC is missing or its VL flag indicates unreliable time, the system waits for NTP and can still keep time while powered.
+
+NTP servers can be changed in `include/config.h` using `CONFIG_NTP_SERVER_1`, `CONFIG_NTP_SERVER_2` and `CONFIG_NTP_SERVER_3`. The default servers are `pool.ntp.org`, `time.google.com` and `time.cloudflare.com`.
+
+The RTC manager provides the current UTC time through `RTCManager::getUtcTime()`, the Unix timestamp through `RTCManager::getUnixTime()`, and status methods for RTC availability, time validity and NTP synchronization.
 
 ### SDCardManager
 
@@ -324,6 +348,7 @@ Current configuration areas:
 - Button GPIO assignments and timing defaults
 - LittleFS support
 - Optional SD card support
+- Optional PCF8563 RTC and NTP server settings
 
 ### Wi-Fi startup mode
 

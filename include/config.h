@@ -76,7 +76,7 @@
 // Default to Wi-Fi disabled. This keeps the base project usable without a
 // network connection and avoids unnecessary power consumption.
 #ifndef CONFIG_WIFI_START_MODE
-#define CONFIG_WIFI_START_MODE   WIFI_START_ON_DEMAND
+#define CONFIG_WIFI_START_MODE   WIFI_START_ENABLED
 #endif
 
 // Wi-Fi configuration
@@ -152,6 +152,48 @@
 #define CONFIG_SD_CARD_ENABLED 1
 #endif
 
+
+// -----------------------------------------------------------------------------
+// Real-time clock configuration
+// -----------------------------------------------------------------------------
+
+// Enable the onboard PCF8563 real-time clock and NTP synchronization.
+#ifndef CONFIG_RTC_ENABLED
+#define CONFIG_RTC_ENABLED 1
+#endif
+
+#ifndef CONFIG_RTC_SDA_PIN
+#define CONFIG_RTC_SDA_PIN 19
+#endif
+
+#ifndef CONFIG_RTC_SCL_PIN
+#define CONFIG_RTC_SCL_PIN 20
+#endif
+
+#ifndef CONFIG_RTC_I2C_ADDRESS
+#define CONFIG_RTC_I2C_ADDRESS 0x51
+#endif
+
+// POSIX timezone definition.
+// Germany: CET (UTC+1) / CEST (UTC+2), automatic DST.
+#ifndef CONFIG_TIMEZONE
+#define CONFIG_TIMEZONE "CET-1CEST,M3.5.0,M10.5.0/3"
+#endif
+
+// NTP servers. The RTC and ESP32 system clock store UTC; applications can
+// apply a local timezone when formatting date/time for display.
+#ifndef CONFIG_NTP_SERVER_1
+#define CONFIG_NTP_SERVER_1 "pool.ntp.org"
+#endif
+
+#ifndef CONFIG_NTP_SERVER_2
+#define CONFIG_NTP_SERVER_2 "time.google.com"
+#endif
+
+#ifndef CONFIG_NTP_SERVER_3
+#define CONFIG_NTP_SERVER_3 "time.cloudflare.com"
+#endif
+
 // -----------------------------------------------------------------------------
 // Battery monitoring configuration
 // -----------------------------------------------------------------------------
@@ -185,7 +227,7 @@
 #endif
 
 #ifndef CONFIG_BATTERY_UPDATE_INTERVAL_MS
-#define CONFIG_BATTERY_UPDATE_INTERVAL_MS 2000
+#define CONFIG_BATTERY_UPDATE_INTERVAL_MS 30000
 #endif
 
 // The onboard voltage divider scales the battery voltage by 1:2.

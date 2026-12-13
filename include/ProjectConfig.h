@@ -62,6 +62,19 @@ namespace ProjectConfig {
     inline constexpr bool littleFsEnabled = CONFIG_USE_LITTLEFS;
 
     // -------------------------------------------------------------------------
+    // Real-time clock and NTP
+    // -------------------------------------------------------------------------
+
+    inline constexpr bool rtcEnabled = CONFIG_RTC_ENABLED;
+    inline constexpr uint8_t rtcSdaPin = CONFIG_RTC_SDA_PIN;
+    inline constexpr uint8_t rtcSclPin = CONFIG_RTC_SCL_PIN;
+    inline constexpr uint8_t rtcI2cAddress = CONFIG_RTC_I2C_ADDRESS;
+    inline constexpr const char* timezone = CONFIG_TIMEZONE;
+    inline constexpr const char* ntpServer1 = CONFIG_NTP_SERVER_1;
+    inline constexpr const char* ntpServer2 = CONFIG_NTP_SERVER_2;
+    inline constexpr const char* ntpServer3 = CONFIG_NTP_SERVER_3;
+
+    // -------------------------------------------------------------------------
     // Battery monitoring
     // -------------------------------------------------------------------------
 

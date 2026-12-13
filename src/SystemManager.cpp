@@ -18,6 +18,10 @@
 #include "BatteryManager.h"
 #endif
 
+#if CONFIG_RTC_ENABLED
+#include "RTCManager.h"
+#endif
+
 namespace {
 
     bool initialized = false;
@@ -158,6 +162,12 @@ namespace SystemManager {
             CONFIG_BATTERY_MONITOR_ENABLED ? "ENABLED" : "DISABLED"
         );
 
+        LOG_INFO(
+            "SYSTEM",
+            "RTC support: %s",
+            CONFIG_RTC_ENABLED ? "ENABLED" : "DISABLED"
+        );
+
         // Initialize hardware buttons before entering the main update loop.
         if (!ButtonManager::begin()) {
             LOG_WARNING("SYSTEM", "Button manager initialization failed");
@@ -177,6 +187,15 @@ namespace SystemManager {
         }
 
         LOG_INFO("SYSTEM", "StorageManager initialization finished");
+
+#if CONFIG_RTC_ENABLED
+        // Restore system time from the battery-backed RTC before Wi-Fi starts.
+        if (!RTCManager::begin()) {
+            LOG_WARNING("SYSTEM", "RTC initialization failed; NTP will be used when Wi-Fi connects");
+        }
+#else
+        LOG_INFO("SYSTEM", "RTC support disabled by configuration");
+#endif
 
         // Initialize Wi-Fi before drawing the initial network status.
         if (!WiFiManager::begin()) {
@@ -265,6 +284,12 @@ namespace SystemManager {
 #endif
 
         WiFiManager::loop();
+
+#if CONFIG_RTC_ENABLED
+        // Start NTP after a station connection is available and write each
+        // successful NTP update back to the hardware RTC.
+        RTCManager::loop(WiFiManager::isConnected());
+#endif
 
         // A long press of KEY1 + KEY2 toggles the Wi-Fi subsystem.
         ButtonManager::loop();

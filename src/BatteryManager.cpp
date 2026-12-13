@@ -82,15 +82,6 @@ namespace {
         digitalWrite(ProjectConfig::batteryEnablePin, HIGH);
         delay(ProjectConfig::batterySettleTimeMs);
 
-        // Arduino-ESP32 3.x requires the pin to be registered as an ADC
-        // channel before analogSetPinAttenuation() can configure it.
-        // The first read performs that ADC channel initialization.
-        (void)analogRead(ProjectConfig::batteryAdcPin);
-        analogSetPinAttenuation(
-            ProjectConfig::batteryAdcPin,
-            ADC_11db
-        );
-
         uint64_t rawTotal = 0;
         uint64_t millivoltTotal = 0;
 
@@ -148,8 +139,11 @@ namespace BatteryManager {
         // register the pin as a digital GPIO bus and prevent ADC ownership.
         analogReadResolution(12);
 
-        // ADC attenuation is configured during the first powered measurement,
-        // after analogRead() has registered the pin with the ADC driver.
+        // This project uses GPIO1 as its only ADC input. Set the default ADC
+        // attenuation globally before the first read. This avoids the
+        // pin-specific attenuation configuration path, which was triggering
+        // "Pin is not configured as analog channel" on this core/platform.
+        analogSetAttenuation(ADC_11db);
         initialized = true;
         lastMeasurement = millis() - ProjectConfig::batteryUpdateIntervalMs;
 
