@@ -59,6 +59,8 @@ namespace ProjectConfig {
     inline constexpr uint8_t wifiStartMode = CONFIG_WIFI_START_MODE;
     inline constexpr bool otaEnabled = CONFIG_OTA_ENABLED;
     inline constexpr uint16_t otaPort = CONFIG_OTA_PORT;
+    inline constexpr const char* otaHostname = CONFIG_OTA_HOSTNAME;
+    inline constexpr const char* otaPassword = CONFIG_OTA_PASSWORD;
     inline constexpr bool littleFsEnabled = CONFIG_USE_LITTLEFS;
 
     // -------------------------------------------------------------------------

@@ -76,7 +76,7 @@
 // Default to Wi-Fi disabled. This keeps the base project usable without a
 // network connection and avoids unnecessary power consumption.
 #ifndef CONFIG_WIFI_START_MODE
-#define CONFIG_WIFI_START_MODE   WIFI_START_ENABLED
+#define CONFIG_WIFI_START_MODE   WIFI_START_ON_DEMAND
 #endif
 
 // Wi-Fi configuration
@@ -102,6 +102,16 @@
 // Default OTA port. Keep this in sync with the PlatformIO OTA environment.
 #ifndef CONFIG_OTA_PORT
 #define CONFIG_OTA_PORT          3232
+#endif
+
+#ifndef CONFIG_OTA_HOSTNAME
+#define CONFIG_OTA_HOSTNAME "reterminal1001"
+#endif
+
+// OTA authentication password.
+// The actual value is supplied by PlatformIO through build_flags.
+#ifndef CONFIG_OTA_PASSWORD
+#define CONFIG_OTA_PASSWORD ""
 #endif
 
 // -----------------------------------------------------------------------------
@@ -201,7 +211,7 @@
 // Enable or disable the onboard battery voltage monitor.
 // Set to 0 to prevent BatteryManager initialization and ADC/GPIO access.
 #ifndef CONFIG_BATTERY_MONITOR_ENABLED
-#define CONFIG_BATTERY_MONITOR_ENABLED 1
+#define CONFIG_BATTERY_MONITOR_ENABLED 0
 #endif
 
 // E1001 battery measurement circuit pins.

@@ -47,6 +47,7 @@ reTerminal1001_Base/
 │   ├── config.h
 │   ├── DisplayManager.h
 │   ├── Logger.h
+│   ├── OTAManager.h
 │   ├── ProjectConfig.h
 │   ├── RTCManager.h
 │   ├── SDCardManager.h
@@ -60,6 +61,7 @@ reTerminal1001_Base/
     ├── ButtonManager.cpp
     ├── DisplayManager.cpp
     ├── Logger.cpp
+    ├── OTAManager.cpp
     ├── RTCManager.cpp
     ├── main.cpp
     ├── SDCardManager.cpp
@@ -135,6 +137,33 @@ The current implementation starts an HTTP server on port 80 when a Wi-Fi network
 
 The server is stopped when Wi-Fi is disabled. The manager also supports operation while the device is connected through its setup access point.
 
+### OTAManager
+
+The OTAManager provides wireless firmware updates through the ESP32 ArduinoOTA service.
+
+OTA starts automatically when the device has an active Wi-Fi station connection. It is stopped when the station connection is lost or Wi-Fi is disabled. After a later station reconnection, the manager starts OTA again. The service is independent of the HTTP WebServerManager.
+
+OTA settings are supplied through the project-root `secrets.ini` file and PlatformIO build flags:
+
+| Setting | Source | Description |
+|---|---|---|
+| OTA password | `secrets.ini` / `secrets.ota_password` | Shared authentication password for firmware and uploader |
+| OTA device IP | `secrets.ini` / `secrets.ota_ip` | Address used by PlatformIO for the upload |
+| OTA port | `secrets.ini` / `secrets.ota_port` | Port used by ArduinoOTA and the PlatformIO uploader |
+| OTA hostname | `include/config.h` / `CONFIG_OTA_HOSTNAME` | Device hostname advertised for OTA |
+| OTA enable | `include/config.h` / `CONFIG_OTA_ENABLED` | Enable or disable OTA |
+
+The `secrets.ini` file is located beside `platformio.ini`. It currently contains development values/placeholders. Do not commit a real production password or other private deployment credentials to a public repository. Before publishing the repository, replace any real credentials with placeholders and decide whether the real local file should be ignored by Git.
+
+The common PlatformIO build flags pass the same OTA password and port to both the USB and OTA firmware builds. This is important: the first OTA-capable firmware can be installed over USB, and subsequent firmware can be uploaded over Wi-Fi without changing the OTA authentication settings.
+
+The manager makes only one startup attempt per active Wi-Fi connection. If the password is empty, it logs one error and does not retry continuously. A new attempt is made after the Wi-Fi station connection is lost and subsequently restored.
+
+The manager logs update start, progress in 10-percent steps, completion and errors. The ESP32 restarts automatically after a successful firmware update.
+
+OTA requires a compatible OTA-capable firmware already installed on the device and a network path between the development computer and the E1001. The first installation, or recovery from an unusable firmware image, must be performed over USB.
+
+
 ### DisplayManager
 
 The DisplayManager drives the integrated 7.5-inch monochrome ePaper display of the reTerminal E1001 through Seeed_GFX2.
@@ -177,7 +206,7 @@ The manager uses the E1001 battery measurement circuit:
 | Battery measurement enable (`BAT_EN`) | GPIO21 |
 | Battery ADC input (`VBAT_ADC`) | GPIO1 |
 
-The measurement circuit is enabled only while taking a reading. The ADC is configured for 12-bit resolution and 11 dB attenuation. The ADC pin voltage is converted to battery voltage using the onboard 1:2 voltage divider. Each reading averages 20 samples by default, after a 100 ms settling period. Measurements are performed every 2 seconds by default.
+The measurement circuit is enabled only while taking a reading. The ADC is configured for 12-bit resolution and 11 dB attenuation. The ADC pin voltage is converted to battery voltage using the onboard 1:2 voltage divider. Each reading averages 20 samples by default, after a 100 ms settling period. Measurements are performed at the interval configured by `CONFIG_BATTERY_UPDATE_INTERVAL_MS` (currently 5 minutes in this project snapshot).
 
 The state-of-charge estimate uses the voltage calibration curve carried over from the previous E1001 ESPHome configuration, with linear interpolation between calibration points. This is a voltage-based estimate, not a direct measurement of remaining battery capacity. Actual SoC can vary with load, temperature, battery age and cell condition. The curve should be validated against measurements on the physical device before relying on the percentage as an accurate capacity indicator.
 
@@ -329,7 +358,7 @@ Upload over OTA (requires compatible firmware already running on the device):
 pio run -e ota -t upload
 ```
 
-Update `upload_port` in the `[env:ota]` section of `platformio.ini` if the device's IP address changes.
+The OTA upload IP address, port and authentication password are read from `secrets.ini` in the project root. Update `ota_ip` when the device receives a different address. The file is loaded by PlatformIO through `extra_configs`. The common build flags ensure that USB and OTA firmware builds contain the same OTA password and port.
 
 ## Configuration
 
@@ -343,7 +372,7 @@ Current configuration areas:
 - Serial diagnostics and log verbosity
 - Wi-Fi startup policy
 - Wi-Fi access point settings
-- OTA defaults
+- OTA service and hostname in `include/config.h`; OTA password, upload IP and port in the project-root `secrets.ini`
 - Display geometry
 - Button GPIO assignments and timing defaults
 - LittleFS support
@@ -400,7 +429,7 @@ This is a compile-time setting. A new firmware build and upload are required aft
 
 ### Credentials
 
-Do not commit passwords, API keys, or other credentials. Add local credential files to `.gitignore` before introducing them into the project.
+The project currently includes a development `secrets.ini` with a placeholder OTA password and the current test-device address. Keep placeholders in any public example. Never publish a real OTA password, Wi-Fi password, API key or other private credential. If you use real credentials locally, keep the real `secrets.ini` out of version control and provide a placeholder `secrets.example.ini` instead.
 
 ## Development roadmap
 
@@ -421,9 +450,10 @@ Do not commit passwords, API keys, or other credentials. Add local credential fi
 15. [x] Verify Wi-Fi on-demand operation with SD card support enabled and disabled.
 16. [x] Test SD card removal and reinsertion during operation.
 17. [x] Test file creation, writing, reading, appending and deletion on the SD card.
-18. [ ] Extend OTA handling and diagnostics.
-19. [ ] Add further documentation and usage examples.
-20. [ ] Tag a stable base release for use by application projects.
+18. [x] Implement ArduinoOTA service management and diagnostics.
+19. [x] Verify OTA firmware upload on the physical E1001.
+20. [ ] Add further documentation and usage examples.
+21. [ ] Tag a stable base release for use by application projects.
 
 ## Current status
 

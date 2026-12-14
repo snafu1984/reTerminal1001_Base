@@ -15,6 +15,7 @@ Thumbs.db
 # Local credentials and private configuration
 secrets.h
 credentials.h
+secrets.ini
 
 build.log
 upload.log

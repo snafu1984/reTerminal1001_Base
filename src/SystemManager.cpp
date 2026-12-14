@@ -6,6 +6,9 @@
 #include "ProjectConfig.h"
 #include "StorageManager.h"
 #include "WiFiManager.h"
+#if CONFIG_OTA_ENABLED
+#include "OTAManager.h"
+#endif
 #include "WebServerManager.h"
 #include "DisplayManager.h"
 #include "ButtonManager.h"
@@ -168,6 +171,12 @@ namespace SystemManager {
             CONFIG_RTC_ENABLED ? "ENABLED" : "DISABLED"
         );
 
+        LOG_INFO(
+            "SYSTEM",
+            "OTA support: %s",
+            CONFIG_OTA_ENABLED ? "ENABLED" : "DISABLED"
+        );
+
         // Initialize hardware buttons before entering the main update loop.
         if (!ButtonManager::begin()) {
             LOG_WARNING("SYSTEM", "Button manager initialization failed");
@@ -284,6 +293,11 @@ namespace SystemManager {
 #endif
 
         WiFiManager::loop();
+
+#if CONFIG_OTA_ENABLED
+        // Keep OTA available while a Wi-Fi station connection is active.
+        OTAManager::loop(WiFiManager::isConnected());
+#endif
 
 #if CONFIG_RTC_ENABLED
         // Start NTP after a station connection is available and write each
