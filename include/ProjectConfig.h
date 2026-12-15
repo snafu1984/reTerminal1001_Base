@@ -11,8 +11,8 @@
  * host-side checks and hardware-independent application code.
  */
 
-#include <Arduino.h>
 #include "config.h"
+#include <Arduino.h>
 
 namespace ProjectConfig {
 
@@ -22,6 +22,7 @@ namespace ProjectConfig {
 
     inline constexpr const char* name = APP_NAME;
     inline constexpr const char* version = APP_VERSION;
+    inline constexpr uint32_t startupDelayMs = CONFIG_STARTUP_DELAY_MS;
 
     // -------------------------------------------------------------------------
     // Display geometry
@@ -75,6 +76,30 @@ namespace ProjectConfig {
     inline constexpr const char* ntpServer1 = CONFIG_NTP_SERVER_1;
     inline constexpr const char* ntpServer2 = CONFIG_NTP_SERVER_2;
     inline constexpr const char* ntpServer3 = CONFIG_NTP_SERVER_3;
+
+    // -------------------------------------------------------------------------
+    // Power management
+    // -------------------------------------------------------------------------
+
+    inline constexpr bool powerManagerEnabled =
+        CONFIG_POWER_MANAGER_ENABLED;
+    inline constexpr bool lightSleepEnabled = CONFIG_LIGHT_SLEEP_ENABLED;
+    inline constexpr uint32_t lightSleepIdleTimeoutMs =
+        CONFIG_LIGHT_SLEEP_IDLE_TIMEOUT_MS;
+    inline constexpr bool lightSleepWakeKey0 = CONFIG_LIGHT_SLEEP_WAKEUP_KEY0;
+    inline constexpr bool lightSleepWakeKey1 = CONFIG_LIGHT_SLEEP_WAKEUP_KEY1;
+    inline constexpr bool lightSleepWakeKey2 = CONFIG_LIGHT_SLEEP_WAKEUP_KEY2;
+    inline constexpr bool deepSleepEnabled = CONFIG_DEEP_SLEEP_ENABLED;
+    inline constexpr uint8_t deepSleepTriggerPin =
+        CONFIG_DEEP_SLEEP_TRIGGER_PIN;
+    inline constexpr uint32_t deepSleepTriggerHoldMs =
+        CONFIG_DEEP_SLEEP_TRIGGER_HOLD_MS;
+    inline constexpr uint8_t deepSleepWakeupPin =
+        CONFIG_DEEP_SLEEP_WAKEUP_PIN;
+    inline constexpr bool deepSleepTimerEnabled =
+        CONFIG_DEEP_SLEEP_TIMER_ENABLED;
+    inline constexpr uint32_t deepSleepDurationSec =
+        CONFIG_DEEP_SLEEP_DURATION_SEC;
 
     // -------------------------------------------------------------------------
     // Battery monitoring

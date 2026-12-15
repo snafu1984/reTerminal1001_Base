@@ -197,4 +197,10 @@ namespace BatteryManager {
         return initialized;
     }
 
+    void prepareForSleep() {
+        if (initialized) {
+            digitalWrite(ProjectConfig::batteryEnablePin, LOW);
+        }
+    }
+
 } // namespace BatteryManager

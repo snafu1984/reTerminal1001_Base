@@ -18,7 +18,7 @@
 // Human-readable project name and semantic version.
 // Update APP_VERSION when preparing a release.
 #define APP_NAME                 "reTerminal1001_Base"
-#define APP_VERSION              "0.1.0"
+#define APP_VERSION              "0.8.0"
 
 // -----------------------------------------------------------------------------
 // Serial logging
@@ -35,8 +35,7 @@
 #define CONFIG_SERIAL_RX_PIN    44
 #define CONFIG_SERIAL_TX_PIN    43
 
-// Available logging levels. The logging module can use these values later
-// to filter messages by severity.
+// Available logging levels used by the centralized Logger module.
 #define LOG_LEVEL_NONE           0
 #define LOG_LEVEL_ERROR          1
 #define LOG_LEVEL_WARNING        2
@@ -44,7 +43,6 @@
 #define LOG_LEVEL_DEBUG          4
 
 // Default verbosity for development builds.
-// A future Logger module will interpret this setting.
 #ifndef CONFIG_LOG_LEVEL
 #define CONFIG_LOG_LEVEL         LOG_LEVEL_DEBUG
 #endif
@@ -93,8 +91,7 @@
 // OTA (Over-The-Air) update defaults
 // -----------------------------------------------------------------------------
 
-// OTA support is a build/deployment feature. The actual OTA service will be
-// implemented and tested separately once the hardware is available.
+// Enable or disable the ArduinoOTA service.
 #ifndef CONFIG_OTA_ENABLED
 #define CONFIG_OTA_ENABLED       1
 #endif
@@ -119,8 +116,6 @@
 // -----------------------------------------------------------------------------
 
 // The E1001 display resolution in landscape orientation.
-// These values describe the logical layout used by application code.
-// The display driver must still be verified on the physical device.
 #define CONFIG_DISPLAY_WIDTH    800
 #define CONFIG_DISPLAY_HEIGHT   480
 #define CONFIG_DISPLAY_LANDSCAPE 1
@@ -205,6 +200,65 @@
 #endif
 
 // -----------------------------------------------------------------------------
+// Power management configuration
+// -----------------------------------------------------------------------------
+
+#ifndef CONFIG_POWER_MANAGER_ENABLED
+#define CONFIG_POWER_MANAGER_ENABLED 1
+#endif
+
+// Automatically enter Light Sleep after this period without user activity.
+#ifndef CONFIG_LIGHT_SLEEP_ENABLED
+#define CONFIG_LIGHT_SLEEP_ENABLED 1
+#endif
+
+// Idle timeout in milliseconds (60000 = 60 seconds).
+#ifndef CONFIG_LIGHT_SLEEP_IDLE_TIMEOUT_MS
+#define CONFIG_LIGHT_SLEEP_IDLE_TIMEOUT_MS 60000UL
+#endif
+
+// Select independently which hardware buttons wake the device from Light Sleep.
+#ifndef CONFIG_LIGHT_SLEEP_WAKEUP_KEY0
+#define CONFIG_LIGHT_SLEEP_WAKEUP_KEY0 1
+#endif
+#ifndef CONFIG_LIGHT_SLEEP_WAKEUP_KEY1
+#define CONFIG_LIGHT_SLEEP_WAKEUP_KEY1 1
+#endif
+#ifndef CONFIG_LIGHT_SLEEP_WAKEUP_KEY2
+#define CONFIG_LIGHT_SLEEP_WAKEUP_KEY2 1
+#endif
+
+// Deep Sleep can be entered manually by holding the selected button.
+#ifndef CONFIG_DEEP_SLEEP_ENABLED
+#define CONFIG_DEEP_SLEEP_ENABLED 1
+#endif
+
+// GPIO used to request Deep Sleep (default: KEY0 / GPIO3).
+#ifndef CONFIG_DEEP_SLEEP_TRIGGER_PIN
+#define CONFIG_DEEP_SLEEP_TRIGGER_PIN CONFIG_BUTTON_KEY0_PIN
+#endif
+
+// Required hold duration in milliseconds (2000 = 2 seconds).
+#ifndef CONFIG_DEEP_SLEEP_TRIGGER_HOLD_MS
+#define CONFIG_DEEP_SLEEP_TRIGGER_HOLD_MS 2000UL
+#endif
+
+// GPIO used to wake from Deep Sleep (default: KEY0 / GPIO3).
+#ifndef CONFIG_DEEP_SLEEP_WAKEUP_PIN
+#define CONFIG_DEEP_SLEEP_WAKEUP_PIN CONFIG_BUTTON_KEY0_PIN
+#endif
+
+// Also wake automatically after the configured duration.
+#ifndef CONFIG_DEEP_SLEEP_TIMER_ENABLED
+#define CONFIG_DEEP_SLEEP_TIMER_ENABLED 1
+#endif
+
+// Deep Sleep duration in seconds (1800 = 30 minutes).
+#ifndef CONFIG_DEEP_SLEEP_DURATION_SEC
+#define CONFIG_DEEP_SLEEP_DURATION_SEC 1800UL
+#endif
+
+// -----------------------------------------------------------------------------
 // Battery monitoring configuration
 // -----------------------------------------------------------------------------
 
@@ -237,7 +291,7 @@
 #endif
 
 #ifndef CONFIG_BATTERY_UPDATE_INTERVAL_MS
-#define CONFIG_BATTERY_UPDATE_INTERVAL_MS 30000
+#define CONFIG_BATTERY_UPDATE_INTERVAL_MS 300000
 #endif
 
 // The onboard voltage divider scales the battery voltage by 1:2.

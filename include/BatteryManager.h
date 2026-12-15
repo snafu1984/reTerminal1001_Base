@@ -34,4 +34,7 @@ namespace BatteryManager {
     /** Return whether the manager has been initialized. */
     bool isInitialized();
 
+    /** Ensure the battery measurement circuit is powered down before sleep. */
+    void prepareForSleep();
+
 } // namespace BatteryManager

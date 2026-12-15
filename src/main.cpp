@@ -1,18 +1,19 @@
+/*
+ * main.cpp - Arduino entry point
+ *
+ * SystemManager owns module initialization and the regular update cycle.
+ */
+
 #include <Arduino.h>
 
+#include "ProjectConfig.h"
 #include "SystemManager.h"
-#include "Logger.h"
 
 void setup() {
-    delay(5000);
+    // Allow the USB serial connection to become available during development.
+    delay(ProjectConfig::startupDelayMs);
 
-    Logger::begin();
-
-    LOG_ERROR("TEST", "Error test");
-    LOG_WARNING("TEST", "Warning test");
-    LOG_INFO("TEST", "Info test");
-    LOG_DEBUG("TEST", "Debug test");
-
+    // SystemManager initializes the Logger before emitting application logs.
     SystemManager::begin();
 }
 

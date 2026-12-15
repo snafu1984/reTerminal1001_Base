@@ -1,0 +1,73 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Clean + Compile USB",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-c",
+                "pio run -t clean && pio run -e usb"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Clean + Compile OTA",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-c",
+                "pio run -t clean && pio run -e ota"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Upload USB + Monitor",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-c",
+                "pio run -e usb -t upload && pio device monitor -e usb"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Upload OTA",
+            "type": "shell",
+            "command": "pio",
+            "args": [
+                "run",
+                "-e",
+                "ota",
+                "-t",
+                "upload"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Upload OTA + Monitor",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-c",
+                "pio run -e ota -t upload && pio device monitor -e usb"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        }
+    ]
+}

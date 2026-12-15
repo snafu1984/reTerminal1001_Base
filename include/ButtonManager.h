@@ -20,4 +20,9 @@ namespace ButtonManager {
      */
     bool consumeWifiToggleRequest();
 
+    /**
+     * @brief Returns and clears whether any monitored button changed state.
+     */
+    bool consumeActivity();
+
 } // namespace ButtonManager

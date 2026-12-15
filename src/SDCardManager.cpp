@@ -323,6 +323,20 @@ void loop() {
     }
 }
 
+void prepareForSleep() {
+
+    if (!initialized) {
+        return;
+    }
+
+    if (mounted) {
+        unmountCard();
+    }
+
+    digitalWrite(SD_EN_PIN, LOW);
+    LOG_INFO("SD", "SD card power disabled for Deep Sleep");
+}
+
 bool isCardInserted() {
     return digitalRead(SD_DET_PIN) == LOW;
 }

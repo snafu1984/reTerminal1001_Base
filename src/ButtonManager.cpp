@@ -24,6 +24,7 @@ namespace {
     bool comboArmed = true;
     bool comboTracking = false;
     bool wifiToggleRequested = false;
+    bool activityDetected = false;
     uint32_t comboStartedAt = 0;
 
     /**
@@ -34,6 +35,7 @@ namespace {
         const bool pressed = digitalRead(button.pin) == PRESSED_LEVEL;
 
         if (pressed != button.rawPressed) {
+            activityDetected = true;
             button.rawPressed = pressed;
             button.lastRawChange = now;
         }
@@ -73,6 +75,7 @@ namespace ButtonManager {
         comboArmed = !(key1.stablePressed && key2.stablePressed);
         comboTracking = false;
         wifiToggleRequested = false;
+        activityDetected = false;
         initialized = true;
 
         LOG_INFO("BUTTON", "Button manager initialized (KEY1: GPIO%u, KEY2: GPIO%u)",
@@ -134,6 +137,12 @@ namespace ButtonManager {
 
         wifiToggleRequested = false;
         return true;
+    }
+
+    bool consumeActivity() {
+        const bool detected = activityDetected;
+        activityDetected = false;
+        return detected;
     }
 
 } // namespace ButtonManager

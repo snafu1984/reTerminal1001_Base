@@ -1,24 +1,28 @@
-# PlatformIO build output and local IDE settings
+# PlatformIO build output
 .pio/
-.vscode/
+
+# Local IDE state; publish only portable workspace helpers
+.vscode/*
+!.vscode/tasks.json
+!.vscode/extensions.json
 .cache/
 
 # Operating system files
 .DS_Store
 Thumbs.db
+__MACOSX/
 
-# Build artifacts
+# Build artifacts and generated diagnostics
 *.elf
 *.bin
 *.map
-
-# Local credentials and private configuration
-secrets.h
-credentials.h
-secrets.ini
-
 build.log
 upload.log
+compile_commands.json
 nvs-backup.bin
 partition-backup.bin
-compile_commands.json
+
+# Local credentials and private configuration
+secrets.ini
+secrets.h
+credentials.h

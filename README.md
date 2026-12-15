@@ -1,306 +1,228 @@
 # reTerminal1001_Base
 
-A reusable PlatformIO foundation for applications running on the Seeed Studio reTerminal E1001.
+**Version:** 0.8.0  
+**License:** MIT
 
-The purpose of this repository is to separate reusable hardware and platform services from application-specific features. Projects such as the recipe display should build on this foundation rather than duplicate its core modules.
+A reusable PlatformIO foundation for applications running on the **Seeed Studio reTerminal E1001**.
 
-## Project goals
+The project separates reusable hardware and platform services from application-specific features. Applications such as an ePaper recipe display can build on this foundation instead of duplicating the core modules.
 
-- Keep hardware access behind small, focused manager classes.
-- Centralize user-adjustable settings.
-- Keep normal operation independent of Wi-Fi.
-- Make optional hardware features configurable.
-- Make modules reusable across multiple E1001 applications.
-- Add hardware-dependent code incrementally and verify it on the device.
-- Keep application-specific features out of this base repository.
+## Features
+
+- Centralized configuration in `include/config.h`
+- Typed configuration access through `ProjectConfig`
+- Timestamped serial logging through a single Logger module
+- System and hardware-button management
+- Wi-Fi station and on-demand access-point operation
+- HTTP setup interface and captive-portal DNS
+- ArduinoOTA firmware updates
+- LittleFS storage
+- microSD card support using the display's shared SPI bus
+- PCF8563 real-time clock with NTP synchronization
+- Configurable Light Sleep and Deep Sleep
+- Optional battery-voltage monitoring
+- USB and OTA PlatformIO environments
+- VSCodium task definitions for common build and upload operations
 
 ## Hardware and software baseline
 
-- Seeed Studio reTerminal E1001
-- ESP32-S3
-- 7.5-inch ePaper display, 800 × 480 pixels
-- Landscape orientation
-- Arduino framework
-- PlatformIO
-- OPI PSRAM configuration
-- 32 MB Flash configuration
-- LittleFS filesystem
-- Onboard microSD card slot
+| Item | Configuration |
+|---|---|
+| Board | Seeed Studio reTerminal E1001 |
+| MCU | ESP32-S3 |
+| Display | 7.5-inch ePaper, 800 × 480 pixels |
+| Orientation | Landscape |
+| Framework | Arduino |
+| Build system | PlatformIO |
+| Flash | 32 MB |
+| PSRAM | OPI |
+| Graphics library | [Seeed_GFX2](https://github.com/Seeed-Studio/Seeed_GFX2) |
+| Filesystem | LittleFS |
+| RTC | PCF8563 |
+| SD card | Onboard microSD slot |
 
-The current PlatformIO board identifier is `seeed-xiao-esp32-s3-sense`, based on the previously successful prototype configuration.
-
-The project uses the Seeed Studio PlatformIO platform and the Arduino framework. The display driver is integrated through the DisplayManager and Seeed_GFX2.
+The PlatformIO board identifier is `seeed-xiao-esp32-s3-sense`. The project uses the Seeed Studio PlatformIO board platform.
 
 ## Repository layout
 
 ```text
 reTerminal1001_Base/
-
-├── platformio.ini
-├── partitions.csv
-├── README.md
-├── LICENSE
-├── .gitignore
+├── .vscode/
+│   ├── extensions.json       # Recommended editor extension
+│   └── tasks.json             # Build, upload and monitor tasks
 ├── include/
-│   ├── BatteryManager.h
-│   ├── ButtonManager.h
-│   ├── config.h
-│   ├── DisplayManager.h
+│   ├── config.h               # Main user configuration
+│   ├── ProjectConfig.h        # Typed configuration interface
 │   ├── Logger.h
-│   ├── OTAManager.h
-│   ├── ProjectConfig.h
-│   ├── RTCManager.h
-│   ├── SDCardManager.h
-│   ├── StorageManager.h
 │   ├── SystemManager.h
-│   ├── WebPages.h
+│   ├── ButtonManager.h
+│   ├── WiFiManager.h
 │   ├── WebServerManager.h
-│   └── WiFiManager.h
-└── src/
-    ├── BatteryManager.cpp
-    ├── ButtonManager.cpp
-    ├── DisplayManager.cpp
-    ├── Logger.cpp
-    ├── OTAManager.cpp
-    ├── RTCManager.cpp
-    ├── main.cpp
-    ├── SDCardManager.cpp
-    ├── StorageManager.cpp
-    ├── SystemManager.cpp
-    ├── WebServerManager.cpp
-    └── WiFiManager.cpp
+│   ├── OTAManager.h
+│   ├── DisplayManager.h
+│   ├── StorageManager.h
+│   ├── SDCardManager.h
+│   ├── RTCManager.h
+│   ├── BatteryManager.h
+│   ├── PowerManager.h
+│   └── WebPages.h
+├── src/                      # Module implementations
+├── partitions.csv
+├── platformio.ini
+├── secrets.example.ini
+├── CHANGELOG.md
+├── LICENSE
+└── README.md
 ```
+
+Local credentials (`secrets.ini`), generated build output, IDE-specific local state and diagnostic logs are intentionally excluded from version control.
 
 ## Implemented modules
 
 ### Logger
 
-The Logger module provides centralized serial logging with:
+The Logger provides centralized serial diagnostics:
 
-- Log levels: ERROR, WARNING, INFO and DEBUG
-- Timestamps
-- Module tags
-- Formatted messages
+- ERROR, WARNING, INFO and DEBUG levels
+- Millisecond timestamps
+- Module tags and formatted messages
 - Configurable log verbosity
 
-Use the `LOG_ERROR`, `LOG_WARNING`, `LOG_INFO` and `LOG_DEBUG` macros rather than writing directly to `Serial` from manager modules.
+Use `LOG_ERROR`, `LOG_WARNING`, `LOG_INFO` and `LOG_DEBUG` rather than writing directly to a serial port from manager modules. The logger uses `Serial1` on the configured UART pins.
 
 ### SystemManager
 
-The SystemManager coordinates initialization and regular operation of the system modules.
+SystemManager coordinates module initialization and the regular application update cycle. It initializes the logger, storage, buttons, Wi-Fi, web server, display and the enabled optional modules.
 
-It currently initializes:
-
-- Logger
-- StorageManager
-- ButtonManager
-- WiFiManager
-- WebServerManager
-- DisplayManager
-- SDCardManager (optional)
-- BatteryManager (optional)
-- RTCManager (optional)
-
-It also coordinates Wi-Fi state changes requested by the ButtonManager and provides system status information to the DisplayManager.
-
-Optional hardware modules are controlled centrally through compile-time configuration.
+The regular loop services the SD card, battery monitor, Wi-Fi, OTA, RTC/NTP, buttons and web server. Display updates are only performed when the displayed status changes. PowerManager runs last so normal module work is completed before a sleep transition is considered.
 
 ### ButtonManager
 
-The ButtonManager reads KEY1 (GPIO4) and KEY2 (GPIO5). Holding both buttons simultaneously for 2 seconds generates one Wi-Fi toggle request.
+The E1001 buttons are active-low and use external pull-up resistors.
 
-The inputs are active-low and use the E1001's external pull-up resistors. SystemManager handles the request and calls WiFiManager to enable or disable Wi-Fi.
+| Button | GPIO | Current function |
+|---|---:|---|
+| KEY0 | GPIO3 | Deep Sleep request / wake-up by default |
+| KEY1 | GPIO4 | Part of the Wi-Fi toggle gesture |
+| KEY2 | GPIO5 | Part of the Wi-Fi toggle gesture |
 
-The long-press gesture has been verified on the physical E1001.
+Holding KEY1 and KEY2 simultaneously for 2 seconds toggles Wi-Fi in on-demand mode. Button debounce and long-press timings are configurable.
 
 ### WiFiManager
 
-The WiFiManager handles wireless network initialization and connection management.
+WiFiManager supports three startup policies:
 
-The startup behavior can be configured to:
+- `WIFI_START_DISABLED`: Wi-Fi remains off after boot.
+- `WIFI_START_ENABLED`: Wi-Fi is enabled during startup.
+- `WIFI_START_ON_DEMAND`: Wi-Fi remains off until requested.
 
-- Start Wi-Fi disabled
-- Enable Wi-Fi during startup
-- Enable Wi-Fi on demand
+The default is on-demand. Holding KEY1 and KEY2 simultaneously for the configured long-press interval enables or disables Wi-Fi.
 
-The on-demand mode starts with Wi-Fi disabled. A long press of KEY1 and KEY2 enables Wi-Fi. A second long press disables it again.
+Saved station credentials are stored using the ESP32 Preferences/NVS facility. If no saved credentials are available, or a station connection times out, the manager can start a setup access point. The setup AP name and password are configured in `include/config.h`.
 
-When Wi-Fi is enabled, the manager attempts to connect using the stored credentials. The setup access point is available as a fallback if no connection can be established.
-
-The always-enabled and on-demand startup modes have been tested successfully on the physical E1001.
+**Security note:** The default setup access point password is empty, which creates an open access point. Set a suitable password before deploying the device in an environment where untrusted people may be nearby. WPA2 passwords must contain at least 8 characters.
 
 ### WebServerManager
 
-The WebServerManager provides the HTTP server infrastructure.
-
-The current implementation starts an HTTP server on port 80 when a Wi-Fi network interface is available.
-
-The server is stopped when Wi-Fi is disabled. The manager also supports operation while the device is connected through its setup access point.
+The web server provides the Wi-Fi setup interface and status/network-scan endpoints. It starts the HTTP server on port 80 when a station or setup access-point interface is available. In setup AP mode, a DNS captive portal redirects clients to the setup page.
 
 ### OTAManager
 
-The OTAManager provides wireless firmware updates through the ESP32 ArduinoOTA service.
+OTAManager provides firmware updates through the ESP32 ArduinoOTA service.
 
-OTA starts automatically when the device has an active Wi-Fi station connection. It is stopped when the station connection is lost or Wi-Fi is disabled. After a later station reconnection, the manager starts OTA again. The service is independent of the HTTP WebServerManager.
+- OTA starts when a Wi-Fi station connection is available.
+- The service stops when the station connection is lost or Wi-Fi is disabled.
+- Update progress is logged in 10-percent increments.
+- A successful firmware update restarts the device.
 
-OTA settings are supplied through the project-root `secrets.ini` file and PlatformIO build flags:
+The first firmware installation and recovery from an unusable image must be performed over USB. OTA requires a compatible OTA-enabled firmware already running on the device and network connectivity between the development computer and the E1001.
 
-| Setting | Source | Description |
-|---|---|---|
-| OTA password | `secrets.ini` / `secrets.ota_password` | Shared authentication password for firmware and uploader |
-| OTA device IP | `secrets.ini` / `secrets.ota_ip` | Address used by PlatformIO for the upload |
-| OTA port | `secrets.ini` / `secrets.ota_port` | Port used by ArduinoOTA and the PlatformIO uploader |
-| OTA hostname | `include/config.h` / `CONFIG_OTA_HOSTNAME` | Device hostname advertised for OTA |
-| OTA enable | `include/config.h` / `CONFIG_OTA_ENABLED` | Enable or disable OTA |
-
-The `secrets.ini` file is located beside `platformio.ini`. It currently contains development values/placeholders. Do not commit a real production password or other private deployment credentials to a public repository. Before publishing the repository, replace any real credentials with placeholders and decide whether the real local file should be ignored by Git.
-
-The common PlatformIO build flags pass the same OTA password and port to both the USB and OTA firmware builds. This is important: the first OTA-capable firmware can be installed over USB, and subsequent firmware can be uploaded over Wi-Fi without changing the OTA authentication settings.
-
-The manager makes only one startup attempt per active Wi-Fi connection. If the password is empty, it logs one error and does not retry continuously. A new attempt is made after the Wi-Fi station connection is lost and subsequently restored.
-
-The manager logs update start, progress in 10-percent steps, completion and errors. The ESP32 restarts automatically after a successful firmware update.
-
-OTA requires a compatible OTA-capable firmware already installed on the device and a network path between the development computer and the E1001. The first installation, or recovery from an unusable firmware image, must be performed over USB.
-
+OTA settings are supplied through the local `secrets.ini` file and PlatformIO build flags. Do not commit real OTA passwords or device-specific IP addresses.
 
 ### DisplayManager
 
-The DisplayManager drives the integrated 7.5-inch monochrome ePaper display of the reTerminal E1001 through Seeed_GFX2.
-
-It currently provides initialization, clearing, and a Hello World startup screen with firmware and network information. When battery monitoring is enabled and a valid measurement is available, a compact battery icon and the estimated state of charge are shown in the top-right corner.
-
-SystemManager supplies the status data and redraws the screen when the network state, IP address, or displayed battery percentage changes. Battery measurements run on their configured interval, but the ePaper is not refreshed for every measurement: a refresh occurs only when the displayed integer percentage changes or the first valid reading becomes available.
-
-The DisplayManager also provides access to the SPI instance used by the display controller. This SPI instance can be shared with the SDCardManager.
+DisplayManager initializes the E1001 ePaper panel through Seeed_GFX2. It provides basic display operations and a status screen used by the base project. The display is refreshed only when relevant status information changes.
 
 ### StorageManager
 
-The StorageManager provides a centralized interface for filesystem operations using LittleFS.
-
-Current functionality includes:
-
-- Mounting and checking filesystem availability
-- Retrieving total, used and free storage space
-- Checking whether files and directories exist
-- Reading and writing text files
-- Appending text to files
-- Removing files
-- Creating directories
-- Listing directory contents
-
-LittleFS is mounted using the dedicated `spiffs` partition defined in `partitions.csv`.
-
-The filesystem is initialized without automatic formatting. This prevents accidental data loss if mounting fails.
-
-The current partition layout reserves approximately 16 MB for LittleFS.
-
-### BatteryManager
-
-The BatteryManager measures the onboard battery voltage and estimates the state of charge (SoC). It is optional and can be enabled or disabled through `CONFIG_BATTERY_MONITOR_ENABLED` in `include/config.h`.
-
-The manager uses the E1001 battery measurement circuit:
-
-| Function | GPIO |
-|---|---:|
-| Battery measurement enable (`BAT_EN`) | GPIO21 |
-| Battery ADC input (`VBAT_ADC`) | GPIO1 |
-
-The measurement circuit is enabled only while taking a reading. The ADC is configured for 12-bit resolution and 11 dB attenuation. The ADC pin voltage is converted to battery voltage using the onboard 1:2 voltage divider. Each reading averages 20 samples by default, after a 100 ms settling period. Measurements are performed at the interval configured by `CONFIG_BATTERY_UPDATE_INTERVAL_MS` (currently 5 minutes in this project snapshot).
-
-The state-of-charge estimate uses the voltage calibration curve carried over from the previous E1001 ESPHome configuration, with linear interpolation between calibration points. This is a voltage-based estimate, not a direct measurement of remaining battery capacity. Actual SoC can vary with load, temperature, battery age and cell condition. The curve should be validated against measurements on the physical device before relying on the percentage as an accurate capacity indicator.
-
-The latest values are available through the BatteryManager interface:
-
-- `BatteryManager::getVoltage()` - battery voltage in volts
-- `BatteryManager::getStateOfCharge()` - estimated SoC in percent
-- `BatteryManager::getAdcMillivolts()` - ADC input voltage in millivolts
-- `BatteryManager::getRawAverage()` - averaged raw ADC reading
-- `BatteryManager::isAvailable()` - whether a measurement has completed
-
-When `CONFIG_BATTERY_MONITOR_ENABLED` is set to `1`, the DisplayManager shows the estimated state of charge in the top-right corner after the first valid battery measurement. Set the option to `0` to disable both battery measurement and its display indicator.
-
-When battery monitoring is disabled, BatteryManager is not initialized or called from the main update loop, and its GPIO pins are not configured.
-
-### RTCManager
-
-The RTCManager controls the onboard PCF8563 real-time clock and synchronizes the ESP32 system clock using NTP whenever Wi-Fi is connected. RTC support is optional and can be enabled or disabled through `CONFIG_RTC_ENABLED` in `include/config.h`.
-
-The E1001 hardware connections are:
-
-| Function | GPIO / Address |
-|---|---:|
-| I²C SDA | GPIO19 |
-| I²C SCL | GPIO20 |
-| PCF8563 address | `0x51` |
-| Backup battery | CR1220 |
-
-At startup, the manager probes the PCF8563 and checks its voltage-low (VL) flag. If the stored date is valid, it restores the ESP32 system clock from the RTC before Wi-Fi initialization. When Wi-Fi becomes connected, SNTP starts using the configured NTP servers. Each successful NTP synchronization updates the hardware RTC.
-
-The RTC and system clock store UTC. Local timezone conversion should be applied by the application when formatting a date/time for display. The PCF8563 stores a two-digit year; this implementation accepts dates from 2024 through 2099. If the RTC is missing or its VL flag indicates unreliable time, the system waits for NTP and can still keep time while powered.
-
-NTP servers can be changed in `include/config.h` using `CONFIG_NTP_SERVER_1`, `CONFIG_NTP_SERVER_2` and `CONFIG_NTP_SERVER_3`. The default servers are `pool.ntp.org`, `time.google.com` and `time.cloudflare.com`.
-
-The RTC manager provides the current UTC time through `RTCManager::getUtcTime()`, the Unix timestamp through `RTCManager::getUnixTime()`, and status methods for RTC availability, time validity and NTP synchronization.
+StorageManager provides file and directory operations on LittleFS. The filesystem is mounted using the partition label `spiffs`. Automatic formatting on mount failure is deliberately disabled to avoid accidental data loss.
 
 ### SDCardManager
 
-The SDCardManager handles the onboard microSD card slot.
+SDCardManager controls the onboard microSD slot and uses the SPI instance provided by Seeed_GFX2. It handles card detection, power control, mounting, unmounting, filesystem information and file operations.
 
-SD card support is optional and can be enabled or disabled through `CONFIG_SD_CARD_ENABLED` in `include/config.h`.
+The current tested setup uses a 16 GB FAT32 card. Card detection, mounting, directory listing, file operations and runtime removal/reinsertion have been exercised on the physical E1001.
 
-Current functionality includes:
+The SD card is unmounted and powered down before Deep Sleep.
 
-- Detecting card presence
-- Enabling SD card power
-- Mounting and unmounting the card
-- Retrieving card type and capacity
-- Retrieving filesystem capacity and used space
-- Listing files and directories in the root directory
-- Monitoring card presence during operation
-- Automatically mounting the card after insertion
-- Automatically unmounting the card after removal
+### RTCManager
 
-The current hardware pin assignment is:
+RTCManager supports the onboard PCF8563 real-time clock.
 
-| Function | GPIO |
-|---|---:|
-| SD power enable | GPIO16 |
-| Card detect (active LOW) | GPIO15 |
-| SD chip select | GPIO14 |
-| SPI MOSI | GPIO9 |
-| SPI MISO | GPIO8 |
-| SPI SCK | GPIO7 |
+- I²C address: `0x51`
+- SDA: GPIO19
+- SCL: GPIO20
+- The hardware RTC and system clock use UTC.
+- On startup, a valid RTC value restores the ESP32 system clock.
+- When Wi-Fi is connected, NTP synchronization updates the system clock and writes the synchronized time back to the RTC.
+- Local time formatting uses the configured POSIX timezone string, including automatic daylight-saving-time transitions.
 
-**Important SPI implementation detail:**
+The default timezone is configured for Germany (`CET` / `CEST`).
 
-The SD card uses the SPI instance already initialized by Seeed_GFX2 for the ePaper display.
+### BatteryManager
 
-The SDCardManager obtains this instance through the display driver and attaches the SD card's MISO pin to the shared SPI bus. It does not create a separate SPIClass instance.
+BatteryManager optionally measures the onboard battery voltage using the E1001 measurement circuit and ADC. The measurement circuit is powered only while sampling to reduce unnecessary consumption.
 
-Using a separate SPI instance caused SD initialization to hang during earlier tests. Reusing the display's SPI instance resolved this issue.
+The state-of-charge percentage is an estimate based on a voltage calibration curve; it is not a coulomb-counted capacity measurement.
 
-The SD card is initialized at 400 kHz. A 16 GB FAT32 card has been successfully detected, mounted and read on the physical E1001.
+Battery monitoring is **disabled by default** (`CONFIG_BATTERY_MONITOR_ENABLED = 0`). Enable it in `include/config.h` when the feature is required.
 
-The following SD card operations have been verified on the physical device:
+### PowerManager
 
-- Mounting and unmounting
-- Reading directory contents
-- Creating files
-- Writing file contents
-- Reading and verifying file contents
-- Appending data to existing files
-- Deleting files
-- Removing and reinserting the card during operation
-- Automatically mounting the card again after reinsertion
+PowerManager coordinates ESP32-S3 Light Sleep and Deep Sleep.
 
-The file operation tests were performed as temporary diagnostic tests. The corresponding test code has been removed from the normal SDCardManager implementation.
+**Light Sleep**
 
-When SD card support is disabled, the SDCardManager is not initialized or called from the main update loop. No SD card detection, power control or additional SD SPI configuration is performed.
+- Starts automatically after the configured inactivity timeout.
+- Is only considered while Wi-Fi is disabled and network services are inactive.
+- KEY0, KEY1 and KEY2 can be selected independently as wake-up sources.
+- Preserves the running application state.
+- Button debouncing is reinitialized after wake-up.
+- The serial log is flushed before sleep so the entry message is visible before the CPU suspends.
+
+**Deep Sleep**
+
+- Is requested by holding the configured trigger GPIO for the configured duration, then releasing it.
+- Wakes on the configured GPIO or, when enabled, after the configured timer duration.
+- Restarts the firmware after wake-up.
+- Reports whether the wake-up was caused by the configured button or timer.
+
+Before Deep Sleep, PowerManager stops OTA, HTTP and Wi-Fi services, powers down the battery measurement circuit when enabled, and unmounts/powers down the SD card when enabled. The ePaper retains its last image. The PCF8563 RTC continues to keep time independently.
+
+All sleep options are configurable in `include/config.h`.
+
+#### Power management settings
+
+| Setting | Default | Description |
+|---|---:|---|
+| `CONFIG_POWER_MANAGER_ENABLED` | `1` | Master power-management switch |
+| `CONFIG_LIGHT_SLEEP_ENABLED` | `1` | Enable automatic Light Sleep |
+| `CONFIG_LIGHT_SLEEP_IDLE_TIMEOUT_MS` | `60000` | Idle timeout before Light Sleep (60 seconds) |
+| `CONFIG_LIGHT_SLEEP_WAKEUP_KEY0` | `1` | Allow KEY0 to wake from Light Sleep |
+| `CONFIG_LIGHT_SLEEP_WAKEUP_KEY1` | `1` | Allow KEY1 to wake from Light Sleep |
+| `CONFIG_LIGHT_SLEEP_WAKEUP_KEY2` | `1` | Allow KEY2 to wake from Light Sleep |
+| `CONFIG_DEEP_SLEEP_ENABLED` | `1` | Enable manual Deep Sleep |
+| `CONFIG_DEEP_SLEEP_TRIGGER_PIN` | `CONFIG_BUTTON_KEY0_PIN` | GPIO held to request Deep Sleep |
+| `CONFIG_DEEP_SLEEP_TRIGGER_HOLD_MS` | `2000` | Required hold duration (2 seconds) |
+| `CONFIG_DEEP_SLEEP_WAKEUP_PIN` | `CONFIG_BUTTON_KEY0_PIN` | GPIO that wakes from Deep Sleep |
+| `CONFIG_DEEP_SLEEP_TIMER_ENABLED` | `1` | Enable timer wake-up |
+| `CONFIG_DEEP_SLEEP_DURATION_SEC` | `1800` | Deep Sleep timer duration (30 minutes) |
+
+All button inputs are active-low. The Deep Sleep GPIO wake source uses ESP32-S3 EXT0 and therefore must be assigned to an RTC-capable GPIO. The default KEY0 / GPIO3 is RTC-capable. Check the ESP32-S3 pin capabilities before selecting a different GPIO.
 
 ## Flash partition layout
 
-The project uses a custom partition table configured for 32 MB Flash.
+The project uses a custom partition table for 32 MB Flash.
 
 | Partition | Type | Size |
 |---|---|---:|
@@ -310,188 +232,136 @@ The project uses a custom partition table configured for 32 MB Flash.
 | app1 | Firmware slot 1 | 8 MB |
 | spiffs | LittleFS storage | 15.94 MiB |
 
-The partition table is defined in `partitions.csv`.
+The partition table is defined in `partitions.csv`. LittleFS is mounted explicitly using the label `spiffs`.
 
-The LittleFS partition uses the label `spiffs` and is mounted explicitly by the StorageManager.
+## Getting started
 
-## Optional hardware configuration
+### 1. Install the toolchain
 
-Optional hardware features are controlled in `include/config.h`.
+Install:
 
-| Setting | Default | Description |
-|---|---:|---|
-| `CONFIG_USE_LITTLEFS` | `1` | Enable LittleFS storage |
-| `CONFIG_SD_CARD_ENABLED` | `1` | Enable onboard microSD support |
-| `CONFIG_BATTERY_MONITOR_ENABLED` | `1` | Enable onboard battery monitoring |
+- Visual Studio Code or VSCodium
+- PlatformIO IDE extension
+- Git
 
-Set an option to `0` to disable the corresponding module. A new firmware build and upload are required after changing a compile-time setting. Battery measurement pins, sampling parameters and divider multiplier can also be adjusted through the related `CONFIG_BATTERY_*` settings in `config.h`.
+The `.vscode/extensions.json` file recommends the PlatformIO extension.
 
-## Build and upload
+### 2. Clone the repository
 
-Build the USB environment:
+```bash
+git clone <your-repository-url>
+cd reTerminal1001_Base
+```
+
+### 3. Create the local secrets file
+
+The PlatformIO configuration loads `secrets.ini`. Create it from the example:
+
+```bash
+cp secrets.example.ini secrets.ini
+```
+
+Edit `secrets.ini` and set:
+
+- `ota_password`: a unique OTA password
+- `ota_ip`: the current IP address of your reTerminal E1001
+- `ota_port`: keep this consistent with `CONFIG_OTA_PORT` (default `3232`)
+
+`secrets.ini` is excluded by `.gitignore`. Never commit this file or publish its contents.
+
+### 4. Review the project configuration
+
+Review `include/config.h` before building. It contains the project version, Wi-Fi startup policy, setup AP settings, optional hardware modules, RTC settings, button assignments and power-management parameters.
+
+### 5. Build and upload over USB
 
 ```bash
 pio run -e usb
-```
-
-Upload over USB:
-
-```bash
 pio run -e usb -t upload
-```
-
-Open the serial monitor:
-
-```bash
 pio device monitor -e usb
 ```
 
-Build the OTA environment:
+The USB upload port is currently configured as `/dev/cu.usbserial-110` in `platformio.ini`. Change `upload_port` and `monitor_port` to match your computer if necessary.
+
+### 6. Build and upload over OTA
+
+OTA requires compatible firmware already installed and the device connected to the same reachable network.
 
 ```bash
 pio run -e ota
-```
-
-Upload over OTA (requires compatible firmware already running on the device):
-
-```bash
 pio run -e ota -t upload
 ```
 
-The OTA upload IP address, port and authentication password are read from `secrets.ini` in the project root. Update `ota_ip` when the device receives a different address. The file is loaded by PlatformIO through `extra_configs`. The common build flags ensure that USB and OTA firmware builds contain the same OTA password and port.
+Update `ota_ip` in your local `secrets.ini` whenever the device IP address changes.
 
-## Configuration
+## VSCodium tasks
 
-`include/config.h` is the central location for project-level compile-time settings.
+The repository includes these tasks in `.vscode/tasks.json`:
 
-`include/ProjectConfig.h` exposes commonly used values as typed constants in the `ProjectConfig` namespace.
+| Task | Action |
+|---|---|
+| `Clean + Compile USB` | Clean and compile the USB environment |
+| `Clean + Compile OTA` | Clean and compile the OTA environment |
+| `Upload USB + Monitor` | Upload over USB, then open the USB serial monitor |
+| `Upload OTA` | Upload firmware over Wi-Fi |
+| `Upload OTA + Monitor` | Upload over Wi-Fi, then open the USB serial monitor |
 
-Current configuration areas:
+Run a task using **Cmd + Shift + P → Tasks: Run Task** (macOS).
 
-- Project name and version
+The OTA monitor task intentionally opens the USB serial monitor: firmware is transferred over Wi-Fi, while diagnostic output continues over the USB serial connection.
+
+## Configuration reference
+
+`include/config.h` is the central location for compile-time project settings. `include/ProjectConfig.h` exposes commonly used values as typed constants in the `ProjectConfig` namespace.
+
+Configuration areas include:
+
+- Project name and semantic version
 - Serial diagnostics and log verbosity
-- Wi-Fi startup policy
-- Wi-Fi access point settings
-- OTA service and hostname in `include/config.h`; OTA password, upload IP and port in the project-root `secrets.ini`
+- Wi-Fi startup policy and setup AP
+- OTA service options
 - Display geometry
-- Button GPIO assignments and timing defaults
-- LittleFS support
-- Optional SD card support
-- Optional PCF8563 RTC and NTP server settings
+- Button GPIO assignments and timings
+- LittleFS and SD card support
+- PCF8563 RTC, NTP servers and timezone
+- Light Sleep and Deep Sleep behavior
+- Battery measurement pins, sampling and calibration
 
-### Wi-Fi startup mode
+A new firmware build and upload are required after changing compile-time settings.
 
-The default Wi-Fi startup policy is currently `WIFI_START_ON_DEMAND`.
+## Verification status
 
-Change `CONFIG_WIFI_START_MODE` in `include/config.h` to select a different startup behavior.
+The following functions have been exercised on the physical reTerminal E1001 during development:
 
-Available modes:
+- PlatformIO compilation and USB firmware upload
+- Centralized serial logging
+- Wi-Fi startup modes, including on-demand activation and button-controlled toggling
+- Wi-Fi station connection and setup access point
+- HTTP setup server and OTA service
+- Successful OTA firmware upload
+- LittleFS mounting and persistence across restarts
+- Display initialization and status screen rendering
+- SD card detection, shared SPI operation, mounting and filesystem access
+- SD card file operations and runtime removal/reinsertion
+- PCF8563 detection, RTC time restoration and NTP synchronization
+- Light Sleep entry and wake-up through hardware buttons
+- Deep Sleep entry and wake-up through the configured button
 
-| Setting | Value | Behavior |
-|---|---:|---|
-| `WIFI_START_DISABLED` | 0 | Wi-Fi remains disabled after startup |
-| `WIFI_START_ENABLED` | 1 | Wi-Fi starts during initialization |
-| `WIFI_START_ON_DEMAND` | 2 | Wi-Fi starts only when requested |
+Battery monitoring is implemented but disabled by default. Feature availability can depend on the selected compile-time configuration and the connected hardware.
 
-In on-demand mode, holding KEY1 and KEY2 simultaneously for 2 seconds toggles Wi-Fi.
+There is no automated hardware test suite. Builds and hardware verification should be repeated after changes to the board platform, framework, libraries, partition table or power-management behavior.
 
-### LittleFS configuration
+## Release history
 
-LittleFS can be enabled or disabled through `CONFIG_USE_LITTLEFS`.
+See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
-```cpp
-#ifndef CONFIG_USE_LITTLEFS
-#define CONFIG_USE_LITTLEFS 1
-#endif
-```
+## Acknowledgements and development assistance
 
-### SD card configuration
+The project direction, hardware integration, configuration choices and on-device testing were carried out by the project maintainer.
 
-SD card support can be enabled or disabled through `CONFIG_SD_CARD_ENABLED`.
+**ChatGPT (OpenAI) was used as an AI-assisted development tool** during this work. Assistance included architecture discussions, implementation support, code review, troubleshooting compiler and runtime issues, and preparing project documentation.
 
-```cpp
-#ifndef CONFIG_SD_CARD_ENABLED
-#define CONFIG_SD_CARD_ENABLED 1
-#endif
-```
-
-Set the value to `1` to enable SD card support or `0` to disable it.
-
-When disabled:
-
-- SDCardManager is not initialized.
-- SDCardManager is not called from the main update loop.
-- The card-detect pin is not queried.
-- SD card power is not enabled.
-- No SD-specific SPI configuration is performed.
-
-This is a compile-time setting. A new firmware build and upload are required after changing it.
-
-### Credentials
-
-The project currently includes a development `secrets.ini` with a placeholder OTA password and the current test-device address. Keep placeholders in any public example. Never publish a real OTA password, Wi-Fi password, API key or other private credential. If you use real credentials locally, keep the real `secrets.ini` out of version control and provide a placeholder `secrets.example.ini` instead.
-
-## Development roadmap
-
-1. [x] Establish the PlatformIO project skeleton.
-2. [x] Implement the hardware-independent Logger module.
-3. [x] Implement SystemManager.
-4. [x] Implement WiFiManager.
-5. [x] Implement WebServerManager.
-6. [x] Implement StorageManager with LittleFS support.
-7. [x] Define and verify the custom Flash partition layout.
-8. [x] Implement the DisplayManager and verify the Hello World screen on the physical E1001.
-9. [x] Implement ButtonManager gesture detection and SystemManager Wi-Fi toggle handling.
-10. [x] Test the KEY1 + KEY2 long-press Wi-Fi toggle on the physical E1001.
-11. [x] Implement SDCardManager and verify SD card detection, mounting and directory reading.
-12. [x] Add compile-time configuration for optional SD card support.
-13. [x] Verify system startup with SD card support enabled.
-14. [x] Verify system startup with SD card support disabled.
-15. [x] Verify Wi-Fi on-demand operation with SD card support enabled and disabled.
-16. [x] Test SD card removal and reinsertion during operation.
-17. [x] Test file creation, writing, reading, appending and deletion on the SD card.
-18. [x] Implement ArduinoOTA service management and diagnostics.
-19. [x] Verify OTA firmware upload on the physical E1001.
-20. [ ] Add further documentation and usage examples.
-21. [ ] Tag a stable base release for use by application projects.
-
-## Current status
-
-**Version:** 0.1.0
-
-**License:** MIT License
-
-**Status:** Core infrastructure implemented and successfully verified in several areas on the physical device.
-
-Verified functionality:
-
-- PlatformIO compilation and USB upload
-- Serial logging with all configured log levels
-- Wi-Fi connection management
-- Wi-Fi on-demand mode, including the KEY1 + KEY2 long-press toggle
-- Wi-Fi always-enabled startup mode
-- HTTP server initialization and operation
-- Custom 32 MB Flash partition layout
-- LittleFS initialization and mounting
-- LittleFS persistence across device restarts
-- DisplayManager initialization and Hello World screen
-- SD card detection and power control
-- Shared SPI bus operation between Seeed_GFX2 and the SD card
-- SD card mounting and filesystem access
-- Reading and listing the SD card root directory
-- SD card file creation, writing, reading, appending and deletion
-- SD card removal and reinsertion during operation
-- Automatic unmounting after card removal
-- Automatic remounting after card reinsertion
-- System startup with SD card support enabled
-- System startup with SD card support disabled
-- Wi-Fi on-demand operation with both SD card configurations
-
-The SD card integration has been tested with a 16 GB FAT32 card. Card detection, filesystem access, file operations and runtime removal/reinsertion have been verified successfully.
-
-The temporary file operation test code has been removed from the normal runtime implementation.
-
-The project is intended to serve as a reusable foundation for future applications running on the reTerminal E1001.
+AI assistance is acknowledged transparently; final design decisions, integration, verification on the physical hardware and responsibility for the project remain with the maintainer.
 
 ## License
 

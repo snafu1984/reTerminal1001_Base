@@ -12,6 +12,7 @@
 #include "WebServerManager.h"
 #include "DisplayManager.h"
 #include "ButtonManager.h"
+#include "PowerManager.h"
 
 #if CONFIG_SD_CARD_ENABLED
 #include "SDCardManager.h"
@@ -273,6 +274,12 @@ namespace SystemManager {
         LOG_INFO("SYSTEM", "Battery monitor disabled by configuration");
 #endif
 
+        if (ProjectConfig::powerManagerEnabled) {
+            if (!PowerManager::begin()) {
+                LOG_WARNING("SYSTEM", "Power manager initialization failed");
+            }
+        }
+
         initialized = true;
 
         LOG_INFO("SYSTEM", "System initialization complete");
@@ -338,6 +345,10 @@ namespace SystemManager {
         // Battery readings are frequent, but the display refreshes only when the
         // integer percentage changes (or the first valid reading becomes available).
         updateDisplayStatus();
+
+        // Power management runs last so all regular module updates have
+        // completed before a sleep transition is considered.
+        PowerManager::loop();
     }
 
     bool isInitialized() {

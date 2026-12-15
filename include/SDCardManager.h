@@ -16,6 +16,9 @@ namespace SDCardManager {
      */
     void loop();
 
+    /** Unmount the card and disable its power before Deep Sleep. */
+    void prepareForSleep();
+
     bool isCardInserted();
 
     bool isMounted();

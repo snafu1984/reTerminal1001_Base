@@ -199,7 +199,7 @@ namespace DisplayManager {
         display.setTextFont(1);
         display.setTextSize(4);
         display.setTextColor(COLOR_BLACK, COLOR_WHITE);
-        display.drawString("Hello World! OTA Test SUCCESS", MARGIN_LEFT, HEADER_Y);
+        display.drawString("Hello World!", MARGIN_LEFT, HEADER_Y);
 
         // Show the battery state when a valid measurement is available.
         if (status.batteryAvailable) {
